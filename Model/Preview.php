@@ -12,6 +12,7 @@ use Magento\ConfigurableProduct\Model\Product\Type\Configurable;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\Pricing\PriceCurrencyInterface;
+use Magento\GroupedProduct\Model\Product\Type\Grouped;
 use Magento\Quote\Model\Quote;
 use Magento\Quote\Model\QuoteFactory;
 use Magento\Store\Model\StoreManagerInterface;
@@ -28,6 +29,11 @@ class Preview
      * which stays within PHP's default max_input_vars (1000).
      */
     private const MAX_ROWS = 490;
+
+    /**
+     * Product type ordered from its product page only: the quick order has no field for bundle options.
+     */
+    public const BUNDLE = 'bundle';
 
     /**
      * @param ProductRepositoryInterface $products
@@ -49,23 +55,39 @@ class Preview
      * One row per SKU, matrix rows last.
      *
      * A configurable SKU becomes a row with a "matrix" of its variants, which takes over the lines of its children.
+     * A grouped SKU becomes a row with a one-column "matrix" of its associated products: the first time, each
+     * quantity is the product's default quantity times the grouped line's; once listed, the posted quantities.
      *
      * @param array<int|string,float> $lines qty by SKU; a quantity of 0 is reported as invalid
      * @param array<int|string,string> $errors errors the cart raised, by SKU: they replace the preview's own
-     * @return array<int, array<string, mixed>> rows: sku, qty, name, image, price, total, salable, error, matrix
-     * @throws LocalizedException when the lines and the variants of their configurable products exceed MAX_ROWS
+     * @param string[] $listed configurable and grouped SKUs whose matrix is already on the page (posted "matrix")
+     * @return array<int, array<string, mixed>> rows: sku, qty, name, image, price, total, salable, error, url, matrix
+     * @throws LocalizedException when the lines and the products of their matrices exceed MAX_ROWS
      */
-    public function build(array $lines, array $errors = []): array
+    public function build(array $lines, array $errors = [], array $listed = []): array
     {
-        // ponytail: one full product load per line and per variant; switch to collections if previews get slow.
+        // ponytail: one full product load per row (repository, cached by SKU). Kept on purpose: each row is then
+        // added to a quote (stock, price, options), which costs as much as the load and needs the full product
+        // that Add to Cart loads too, so the preview raises the same errors. Bounded by MAX_ROWS; batch-load with
+        // a collection only if profiling shows the loads, not addProduct(), dominate.
         $quote = $this->quoteFactory->create();
         $budget = self::MAX_ROWS - count($lines);
         $matrices = [];
-        foreach (array_keys($lines) as $sku) {
+        foreach ($lines as $sku => $qty) {
             $product = $this->find((string) $sku);
-            if ($product && $product->getTypeId() === Configurable::TYPE_CODE) {
-                $matrices[] = ['matrix' => $this->matrix($product, $lines, $quote, $budget)]
-                    + $this->describe((string) $sku, 0, $quote);
+            $matrix = match ($product?->getTypeId()) {
+                Configurable::TYPE_CODE => $this->matrix($product, $lines, $quote, $budget),
+                Grouped::TYPE_CODE => $this->group(
+                    $product,
+                    $lines,
+                    in_array((string) $sku, $listed, true) ? 0.0 : $qty,
+                    $quote,
+                    $budget
+                ),
+                default => null,
+            };
+            if ($matrix !== null) {
+                $matrices[] = ['matrix' => $matrix] + $this->describe((string) $sku, 0, $quote);
                 unset($lines[$sku]);
             }
         }
@@ -74,13 +96,47 @@ class Preview
             $row = $this->describe((string) $sku, $qty, $quote);
             if ($qty <= 0) {
                 $row['error'] = (string) __('Please enter a quantity greater than 0.');
-            } elseif (isset($errors[$sku]) && $row['salable'] !== null) {
-                // "salable" is null for an unknown SKU, whose own message is clearer than the cart's
+            } elseif (isset($errors[$sku]) && $row['salable'] !== null && $row['url'] === null) {
+                // "salable" is null for an unknown SKU, "url" set for a bundle: their messages are clearer
                 $row['error'] = $errors[$sku];
             }
             $rows[] = $row;
         }
         return [...$rows, ...$matrices];
+    }
+
+    /**
+     * Associated products of a grouped product, as a matrix with one quantity column.
+     *
+     * @param Product $parent
+     * @param array<int|string,float> $lines qty by SKU; the associated products found in it are removed
+     * @param float $times multiplies the default quantities; 0 when the list is already on the page
+     * @param Quote $quote
+     * @param int $budget rows left before MAX_ROWS; the associated products are taken from it
+     * @return array<string, mixed> same shape as matrix()
+     * @throws LocalizedException
+     */
+    private function group(Product $parent, array &$lines, float $times, Quote $quote, int &$budget): array
+    {
+        /** @var Grouped $type */
+        $type = $parent->getTypeInstance();
+        $children = $type->getAssociatedProducts($parent);
+        $budget -= count($children);
+        if ($budget < 0) {
+            throw new LocalizedException(__('Please preview fewer grouped products at a time.'));
+        }
+        $grid = [];
+        foreach ($children as $child) {
+            $sku = (string) $child->getSku();
+            if (!$this->find($sku)) {
+                continue;
+            }
+            // same rule as the cart: the default quantity of the link times the quantity of the grouped product
+            $qty = $lines[$sku] ?? (float) $child->getQty() * $times;
+            $grid[] = ['label' => (string) $child->getName(), 'cells' => [$this->describe($sku, $qty, $quote)]];
+            unset($lines[$sku]);
+        }
+        return ['corner' => (string) __('Product'), 'columns' => [(string) __('Qty')], 'lines' => $grid];
     }
 
     /**
@@ -146,10 +202,25 @@ class Preview
     private function describe(string $sku, float $qty, Quote $quote): array
     {
         $row = ['sku' => $sku, 'qty' => $qty, 'name' => '', 'image' => '', 'price' => '', 'total' => '',
-            'salable' => null, 'error' => '', 'matrix' => null];
+            'salable' => null, 'error' => '', 'url' => null, 'matrix' => null];
         $product = $this->find($sku);
         if (!$product) {
-            return ['error' => (string) __('Unknown SKU.')] + $row;
+            // a disabled product of this website is "no longer available", as the core cart says when it is added;
+            // another website's product stays unknown, like a SKU that does not exist: this catalog does not show it
+            $error = $this->find($sku, false) ? __('This product is no longer available.') : __('Unknown SKU.');
+            return ['error' => (string) $error] + $row;
+        }
+        $image = $this->imageHelper->init($product, 'product_thumbnail_image')->getUrl();
+        if ($product->getTypeId() === self::BUNDLE) {
+            // never added, no price: both depend on the bundle options, which the quick order cannot pick
+            $salable = (bool) $product->isSalable();
+            return [
+                'name' => (string) $product->getName(),
+                'image' => $image,
+                'salable' => $salable,
+                'error' => (string) __('This product is ordered from its product page.'),
+                'url' => $salable && $product->isVisibleInSiteVisibility() ? (string) $product->getProductUrl() : '',
+            ] + $row;
         }
         if ($qty > 0) {
             try {
@@ -162,7 +233,7 @@ class Preview
         $price = $this->unitPrice($product, $qty);
         return [
             'name' => (string) $product->getName(),
-            'image' => $this->imageHelper->init($product, 'product_thumbnail_image')->getUrl(),
+            'image' => $image,
             'price' => $this->priceCurrency->format($price, false),
             'total' => $qty > 0 ? $this->priceCurrency->format($price * $qty, false) : '',
             'salable' => (bool) $product->isSalable(),
@@ -192,8 +263,9 @@ class Preview
      * Enabled product of the current website, or null.
      *
      * @param string $sku
+     * @param bool $enabled false: also return a disabled product of the current website
      */
-    private function find(string $sku): ?Product
+    private function find(string $sku, bool $enabled = true): ?Product
     {
         try {
             $product = $this->products->get($sku);
@@ -201,7 +273,7 @@ class Preview
             return null;
         }
         return $product instanceof Product
-            && (int) $product->getStatus() === Status::STATUS_ENABLED
+            && (!$enabled || (int) $product->getStatus() === Status::STATUS_ENABLED)
             && in_array($this->storeManager->getStore()->getWebsiteId(), $product->getWebsiteIds())
             ? $product
             : null;

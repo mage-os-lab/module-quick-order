@@ -7,7 +7,7 @@ declare(strict_types=1);
 // rows of MageOS\QuickOrder\Model\Preview::build(), followed by empty lines to type in
 // ponytail: two form fields per row and per variant; past PHP's max_input_vars (1000), post the table as JSON
 $empty = ['sku' => '', 'qty' => 1, 'name' => '', 'image' => '', 'price' => '', 'total' => '', 'salable' => null,
-    'error' => '', 'matrix' => null];
+    'error' => '', 'url' => null, 'matrix' => null];
 $rows = [...(array) $block->getData('rows'), $empty, $empty, $empty];
 $previewed = count($rows) > 3;
 $stock = fn (?bool $salable) => $salable === null ? '' : ($salable ? __('In stock') : __('Out of stock'));
@@ -38,9 +38,21 @@ $index = 0;
         </a>
     </div>
 
-    <datalist id="quickorder-suggest"
-              data-quickorder-suggest="<?= $escaper->escapeUrl($block->getUrl('quickorder/index/suggest')) ?>">
-    </datalist>
+    <?php // filled by js/orders.js for a logged-in customer: the page itself is cached per customer group ?>
+    <div class="max-w-xl" hidden
+         data-quickorder-orders="<?= $escaper->escapeUrl($block->getUrl('quickorder/index/orders')) ?>">
+        <label for="quickorder-order" class="label">
+            <?= $escaper->escapeHtml(__('Or add the products of one of your orders')) ?>
+        </label>
+        <select id="quickorder-order" name="order" class="select form-select w-full">
+            <option value=""><?= $escaper->escapeHtml(__('Choose an order')) ?></option>
+        </select>
+    </div>
+
+    <?php // suggestions of the SKU fields, filled and placed by js/suggest.js ?>
+    <ul id="quickorder-suggest" role="listbox" hidden
+        aria-label="<?= $escaper->escapeHtmlAttr(__('Suggested products')) ?>"
+        data-quickorder-suggest="<?= $escaper->escapeUrl($block->getUrl('quickorder/index/suggest')) ?>"></ul>
     <div class="table-wrapper overflow-x-auto">
         <?php // Luma styles "data table"; the [&_...] utilities give Hyvä the same cell spacing ?>
         <table class="data table w-full text-left [&_td]:py-2 [&_td]:pr-4 [&_td]:align-top [&_th]:py-2 [&_th]:pr-4
@@ -73,7 +85,10 @@ $index = 0;
                         <input type="text"
                                name="<?= /* @noEscape */ $skuField ?>"
                                value="<?= $escaper->escapeHtmlAttr($row['sku']) ?>"
-                               list="quickorder-suggest"
+                               role="combobox"
+                               aria-autocomplete="list"
+                               aria-expanded="false"
+                               aria-controls="quickorder-suggest"
                                autocomplete="off"
                                class="input-text form-input"
                                aria-label="<?= $escaper->escapeHtmlAttr(__('SKU or product name')) ?>"
@@ -83,6 +98,11 @@ $index = 0;
                         <?php if ($row['error']): ?>
                             <div id="quickorder-error-<?= (int) $index ?>" class="mage-error text-red-600">
                                 <?= $escaper->escapeHtml($row['error']) ?>
+                                <?php if ($row['url']): ?>
+                                    <a href="<?= $escaper->escapeUrl($row['url']) ?>" class="underline">
+                                        <?= $escaper->escapeHtml(__('Go to the product page')) ?>
+                                    </a>
+                                <?php endif; ?>
                             </div>
                         <?php endif; ?>
                     </td>
@@ -125,10 +145,10 @@ $index = 0;
                                             ?>
                                             <td>
                                                 <?php if ($cell): ?>
-                                                    <input type="hidden" name="rows[<?= (int) $index ?>][sku]"
+                                                    <input type="hidden" name="cells[<?= (int) $index ?>][sku]"
                                                            value="<?= $escaper->escapeHtmlAttr($cell['sku']) ?>">
                                                     <?php // an unavailable variant stays editable while it has a qty ?>
-                                                    <input type="number" name="rows[<?= (int) $index ?>][qty]"
+                                                    <input type="number" name="cells[<?= (int) $index ?>][qty]"
                                                            value="<?= $escaper->escapeHtmlAttr($cellQty) ?>"
                                                            min="0" step="any" placeholder="0"
                                                            class="input-text form-input qty w-24"

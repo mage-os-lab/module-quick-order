@@ -9,6 +9,7 @@ use Magento\ConfigurableProduct\Test\Fixture\Attribute as AttributeFixture;
 use Magento\ConfigurableProduct\Test\Fixture\Product as ConfigurableProductFixture;
 use Magento\Framework\App\Request\Http as HttpRequest;
 use Magento\Framework\Data\Form\FormKey;
+use Magento\GroupedProduct\Test\Fixture\Product as GroupedProductFixture;
 use Magento\TestFramework\Fixture\DataFixture;
 use Magento\TestFramework\Fixture\DbIsolation;
 use Magento\TestFramework\TestCase\AbstractController;
@@ -79,13 +80,60 @@ class PreviewTest extends AbstractController
 
         $this->assertMatchesRegularExpression('/name="matrix\[\]"\s+value="quick-order-configurable"/', $body);
         $this->assertMatchesRegularExpression(
-            '/name="rows\[(\d+)\]\[sku\]"\s+value="quick-order-variant-1">.*?name="rows\[\1\]\[qty\]"\s+value=""/s',
+            '/name="cells\[(\d+)\]\[sku\]"\s+value="quick-order-variant-1">.*?name="cells\[\1\]\[qty\]"\s+value=""/s',
             $body
         );
         $this->assertMatchesRegularExpression(
-            '/name="rows\[(\d+)\]\[sku\]"\s+value="quick-order-variant-2">.*?name="rows\[\1\]\[qty\]"\s+value="3"/s',
+            '/name="cells\[(\d+)\]\[sku\]"\s+value="quick-order-variant-2">.*?name="cells\[\1\]\[qty\]"\s+value="3"/s',
             $body
         );
+    }
+
+    /**
+     * A grouped SKU lists its associated products, each with its default quantity times the grouped line's.
+     */
+    #[DataFixture(ProductFixture::class, ['sku' => 'quick-order-grouped-1'], 'p1')]
+    #[DataFixture(ProductFixture::class, ['sku' => 'quick-order-grouped-2'], 'p2')]
+    #[DataFixture(GroupedProductFixture::class, [
+        'sku' => 'quick-order-grouped',
+        'product_links' => [
+            ['sku' => 'quick-order-grouped-1', 'qty' => 2],
+            ['sku' => 'quick-order-grouped-2', 'qty' => 0],
+        ],
+    ])]
+    public function testGroupedSkuListsItsProducts(): void
+    {
+        $body = $this->preview(['lines' => 'quick-order-grouped,3']);
+
+        $this->assertMatchesRegularExpression('/name="matrix\[\]"\s+value="quick-order-grouped"/', $body);
+        $this->assertMatchesRegularExpression($this->qtyPattern('quick-order-grouped-1', '6'), $body);
+        $this->assertMatchesRegularExpression($this->qtyPattern('quick-order-grouped-2', ''), $body);
+    }
+
+    /**
+     * Once listed, the grouped products keep the posted quantities: one set to 0 does not return to its default.
+     */
+    #[DataFixture(ProductFixture::class, ['sku' => 'quick-order-grouped-1'], 'p1')]
+    #[DataFixture(ProductFixture::class, ['sku' => 'quick-order-grouped-2'], 'p2')]
+    #[DataFixture(GroupedProductFixture::class, [
+        'sku' => 'quick-order-grouped',
+        'product_links' => [
+            ['sku' => 'quick-order-grouped-1', 'qty' => 2],
+            ['sku' => 'quick-order-grouped-2', 'qty' => 1],
+        ],
+    ])]
+    public function testListedGroupedProductsKeepThePostedQuantities(): void
+    {
+        $body = $this->preview([
+            'matrix' => ['quick-order-grouped'],
+            'cells' => [
+                1 => ['sku' => 'quick-order-grouped-1', 'qty' => '0'],
+                2 => ['sku' => 'quick-order-grouped-2', 'qty' => '4'],
+            ],
+        ]);
+
+        $this->assertMatchesRegularExpression($this->qtyPattern('quick-order-grouped-1', ''), $body);
+        $this->assertMatchesRegularExpression($this->qtyPattern('quick-order-grouped-2', '4'), $body);
     }
 
     /**
@@ -119,5 +167,17 @@ class PreviewTest extends AbstractController
         );
         $this->dispatch('quickorder');
         return (string) $this->getResponse()->getBody();
+    }
+
+    /**
+     * Pattern of a matrix cell: the hidden SKU field followed by its quantity field.
+     *
+     * @param string $sku
+     * @param string $qty
+     */
+    private function qtyPattern(string $sku, string $qty): string
+    {
+        return '/name="cells\[(\d+)\]\[sku\]"\s+value="' . preg_quote($sku, '/')
+            . '">.*?name="cells\[\1\]\[qty\]"\s+value="' . preg_quote($qty, '/') . '"/s';
     }
 }

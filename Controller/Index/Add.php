@@ -17,8 +17,8 @@ use Magento\Framework\Message\ManagerInterface;
 /**
  * Adds the posted SKU lines, uploaded CSV file and preview table rows to the cart.
  *
- * shortcut: products with required options (configurable, bundle...) are rejected with core's message;
- * order the child SKU instead (the preview's variant matrix does that for configurable products).
+ * shortcut: products with required options (configurable...) are rejected with core's message; order the child
+ * SKU instead (the preview's variant matrix does that for configurable products). Bundles are never added.
  */
 class Add implements HttpPostActionInterface
 {
@@ -68,7 +68,11 @@ class Add implements HttpPostActionInterface
                 if ($qty <= 0) {
                     throw new LocalizedException(__('Please enter a quantity greater than 0.'));
                 }
-                $this->cart->addProduct((int) $this->products->get((string) $sku)->getId(), ['qty' => $qty]);
+                $product = $this->products->get((string) $sku);
+                if ($product->getTypeId() === Preview::BUNDLE) {
+                    throw new LocalizedException(__('This product is ordered from its product page.'));
+                }
+                $this->cart->addProduct((int) $product->getId(), ['qty' => $qty]);
                 $added++;
             } catch (LocalizedException $e) {
                 $refused[$sku] = $qty;

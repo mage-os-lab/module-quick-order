@@ -10,7 +10,7 @@ use Magento\Framework\File\UploaderFactory;
 use Magento\Framework\Filesystem\Driver\File;
 
 /**
- * Reads the quick order form: pasted lines, uploaded CSV file and preview table rows.
+ * Reads the quick order form: pasted lines, uploaded CSV file, past order and preview table rows.
  */
 class RequestLines
 {
@@ -22,26 +22,31 @@ class RequestLines
      * @param LineParser $parser
      * @param UploaderFactory $uploaderFactory
      * @param File $fileDriver
+     * @param OrderLines $orderLines
      */
     public function __construct(
         private readonly Request $request,
         private readonly LineParser $parser,
         private readonly UploaderFactory $uploaderFactory,
-        private readonly File $fileDriver
+        private readonly File $fileDriver,
+        private readonly OrderLines $orderLines
     ) {
     }
 
     /**
-     * Quantities by SKU from the "lines" text, the "csv" file and the "rows" of the preview table.
+     * Quantities by SKU from the "lines" text, "csv" file, "order" picked, preview table "rows" and matrix "cells".
      *
-     * Table rows with an empty SKU or a quantity of 0 are dropped: that is how a line is removed.
-     * A typed or uploaded line whose quantity is invalid keeps a quantity of 0, for the caller to report.
+     * Rows and cells with an empty SKU are dropped, and so are cells that are not a quantity above 0.
+     * A row whose quantity is not above 0 is dropped by a preview, which is how a line is removed; when adding to
+     * the cart, it keeps a quantity of 0, like a typed or uploaded line whose quantity is invalid, for the caller
+     * to report.
      *
-     * @param bool $withMatrices also return the configurable SKUs whose variant matrix is displayed ("matrix")
+     * @param bool $preview for a preview: drop rows set to 0, and also return the configurable and grouped SKUs
+     * whose matrix is displayed ("matrix")
      * @return array<int|string, float>
      * @throws LocalizedException
      */
-    public function get(bool $withMatrices = false): array
+    public function get(bool $preview = false): array
     {
         $text = $this->request->getParam('lines');
         $text = is_string($text) ? $text : '';
@@ -72,23 +77,48 @@ class RequestLines
         }
 
         $lines = $this->parser->parse($text);
-        foreach ((array) $this->request->getParam('rows') as $row) {
-            $sku = is_array($row) && is_string($row['sku'] ?? null) ? trim($row['sku']) : '';
-            $qty = is_array($row) && is_numeric($row['qty'] ?? null) ? (float) $row['qty'] : 0;
-            if ($sku !== '' && $qty > 0) {
+        $order = $this->request->getParam('order');
+        if (is_string($order) && ctype_digit($order) && (int) $order > 0) {
+            foreach ($this->orderLines->get((int) $order) as $sku => $qty) {
                 $lines[$sku] = ($lines[$sku] ?? 0) + $qty;
             }
         }
-        if ($withMatrices) {
-            foreach ((array) $this->request->getParam('matrix') as $sku) {
-                if (is_string($sku) && trim($sku) !== '') {
-                    $lines += [trim($sku) => 1.0];
+        $invalid = [];
+        foreach (['rows', 'cells'] as $param) {
+            foreach ((array) $this->request->getParam($param) as $row) {
+                $sku = is_array($row) && is_string($row['sku'] ?? null) ? trim($row['sku']) : '';
+                $qty = is_array($row) && is_numeric($row['qty'] ?? null) ? (float) $row['qty'] : 0;
+                if ($sku !== '' && $qty > 0) {
+                    $lines[$sku] = ($lines[$sku] ?? 0) + $qty;
+                } elseif ($sku !== '' && $param === 'rows' && !$preview) {
+                    $lines[$sku] ??= 0.0; // keeps the row in its place
+                    $invalid[$sku] = 0.0;
                 }
             }
+        }
+        $lines = array_replace($lines, $invalid);
+        if ($preview) {
+            $lines += array_fill_keys($this->matrices(), 1.0);
         }
         if (count($lines) > self::MAX_LINES) {
             throw new LocalizedException(__('Please order at most %1 SKUs at a time.', self::MAX_LINES));
         }
         return $lines;
+    }
+
+    /**
+     * Configurable and grouped SKUs whose matrix is displayed in the preview table ("matrix").
+     *
+     * @return string[]
+     */
+    public function matrices(): array
+    {
+        $skus = [];
+        foreach ((array) $this->request->getParam('matrix') as $sku) {
+            if (is_string($sku) && trim($sku) !== '') {
+                $skus[] = trim($sku);
+            }
+        }
+        return $skus;
     }
 }

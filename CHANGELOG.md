@@ -2,6 +2,19 @@
 
 All notable changes to this module are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+Upgrade: visitors who are not logged in no longer get the quick order by default. If your store relies on the default *Allowed Customer Groups* and must stay open to them, select *NOT LOGGED IN* (or *ALL GROUPS*) under *Stores > Configuration > Sales > Quick Order*, then flush the full page cache. A value already saved in the configuration is kept.
+
+### Changed
+
+- *Allowed Customer Groups* now defaults to General, Wholesale and Retailer instead of ALL GROUPS: visitors are sent to the login page, and the suggestions answer them a 404 page. A customer group you create must be selected to get in.
+- Suggestions match the start of the SKU (from 2 characters) or of the product name (from 3 characters), SKU matches first, instead of any part of them: each keystroke no longer reads the whole catalog. A word in the middle of a name is no longer suggested.
+
+### Compatibility
+
+- Luma, Hyvä Theme: the JSON answered to the suggestion list is unchanged (`[{sku, name}]`, 10 at most); written from the source, not yet run in a store. Hyvä Checkout, Loki Checkout: not applicable. Elasticsuite: suggestions still query the product collection in SQL.
+
 ## [1.3.0] - 2026-11-28
 
 Customers can fill the table from one of their orders, suggestions work in every browser, and grouped products are listed in the preview.

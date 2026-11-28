@@ -10,6 +10,7 @@ use Magento\ConfigurableProduct\Test\Fixture\Product as ConfigurableProductFixtu
 use Magento\Framework\App\Request\Http as HttpRequest;
 use Magento\Framework\Data\Form\FormKey;
 use Magento\GroupedProduct\Test\Fixture\Product as GroupedProductFixture;
+use Magento\TestFramework\Fixture\Config;
 use Magento\TestFramework\Fixture\DataFixture;
 use Magento\TestFramework\Fixture\DbIsolation;
 use Magento\TestFramework\TestCase\AbstractController;
@@ -24,6 +25,7 @@ class PreviewTest extends AbstractController
      * Known SKUs are described, the others carry an inline error, and the cart stays empty.
      */
     #[DataFixture(ProductFixture::class, ['sku' => 'quick-order-simple', 'name' => 'Quick Order Simple'])]
+    #[Config('mageos_quickorder/general/customer_groups', '0', 'store', 'default')]
     public function testDescribesLinesWithoutTouchingTheCart(): void
     {
         $body = $this->preview(['lines' => "quick-order-simple,2\nquick-order-missing,1"]);
@@ -42,6 +44,7 @@ class PreviewTest extends AbstractController
         'price' => 10,
         'tier_prices' => [['customer_group_id' => 32000, 'qty' => 2, 'value' => 6]],
     ])]
+    #[Config('mageos_quickorder/general/customer_groups', '0', 'store', 'default')]
     public function testPriceFollowsTheQuantity(): void
     {
         $body = $this->preview(['lines' => 'quick-order-tier,3']);
@@ -54,6 +57,7 @@ class PreviewTest extends AbstractController
      * A quantity that is not a number above 0 is reported on its line.
      */
     #[DataFixture(ProductFixture::class, ['sku' => 'quick-order-simple'])]
+    #[Config('mageos_quickorder/general/customer_groups', '0', 'store', 'default')]
     public function testInvalidQuantityIsReported(): void
     {
         $body = $this->preview(['lines' => 'quick-order-simple,abc']);
@@ -74,6 +78,7 @@ class PreviewTest extends AbstractController
         ConfigurableProductFixture::class,
         ['sku' => 'quick-order-configurable', '_options' => ['$attr$'], '_links' => ['$p1$', '$p2$']]
     )]
+    #[Config('mageos_quickorder/general/customer_groups', '0', 'store', 'default')]
     public function testConfigurableSkuBecomesAVariantMatrix(): void
     {
         $body = $this->preview(['lines' => "quick-order-configurable\nquick-order-variant-2,3"]);
@@ -101,6 +106,7 @@ class PreviewTest extends AbstractController
             ['sku' => 'quick-order-grouped-2', 'qty' => 0],
         ],
     ])]
+    #[Config('mageos_quickorder/general/customer_groups', '0', 'store', 'default')]
     public function testGroupedSkuListsItsProducts(): void
     {
         $body = $this->preview(['lines' => 'quick-order-grouped,3']);
@@ -122,6 +128,7 @@ class PreviewTest extends AbstractController
             ['sku' => 'quick-order-grouped-2', 'qty' => 1],
         ],
     ])]
+    #[Config('mageos_quickorder/general/customer_groups', '0', 'store', 'default')]
     public function testListedGroupedProductsKeepThePostedQuantities(): void
     {
         $body = $this->preview([
@@ -141,6 +148,7 @@ class PreviewTest extends AbstractController
      */
     #[DataFixture(ProductFixture::class, ['sku' => 'quick-order-simple'], 'p1')]
     #[DataFixture(ProductFixture::class, ['sku' => 'quick-order-removed'], 'p2')]
+    #[Config('mageos_quickorder/general/customer_groups', '0', 'store', 'default')]
     public function testTableRowsArePreviewedAgain(): void
     {
         $body = $this->preview([

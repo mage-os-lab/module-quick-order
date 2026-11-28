@@ -8,6 +8,7 @@ use Magento\Checkout\Model\Cart;
 use Magento\Framework\App\Request\Http as HttpRequest;
 use Magento\Framework\Data\Form\FormKey;
 use Magento\Framework\Message\MessageInterface;
+use Magento\TestFramework\Fixture\Config;
 use Magento\TestFramework\Fixture\DataFixture;
 use Magento\TestFramework\Fixture\DbIsolation;
 use Magento\TestFramework\TestCase\AbstractController;
@@ -22,6 +23,7 @@ class AddTest extends AbstractController
      * A known SKU lands in the cart with its quantity; a refused one comes back in the table with its error.
      */
     #[DataFixture(ProductFixture::class, ['sku' => 'quick-order-simple'])]
+    #[Config('mageos_quickorder/general/customer_groups', '0', 'store', 'default')]
     public function testAddsKnownSkusAndShowsRefusedOnesAgain(): void
     {
         $this->post("sku,qty\nquick-order-simple,2\nquick-order-missing,1\nquick-order-simple-2,abc");
@@ -45,6 +47,7 @@ class AddTest extends AbstractController
      * When every line is added, the customer lands on the cart.
      */
     #[DataFixture(ProductFixture::class, ['sku' => 'quick-order-simple'])]
+    #[Config('mageos_quickorder/general/customer_groups', '0', 'store', 'default')]
     public function testGoesToTheCartWhenEveryLineIsAdded(): void
     {
         $this->post('quick-order-simple;3');

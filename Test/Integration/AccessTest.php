@@ -43,4 +43,14 @@ class AccessTest extends AbstractController
         $this->dispatch('quickorder/index/index');
         $this->assertRedirect($this->stringContains('customer/account/login'));
     }
+
+    /**
+     * By default guests may not use the quick order: its suggestions answer a 404 page.
+     */
+    public function testGuestSuggestionsAreNotFoundByDefault(): void
+    {
+        $this->getRequest()->setParam('q', 'simple');
+        $this->dispatch('quickorder/index/suggest');
+        $this->assert404NotFound();
+    }
 }

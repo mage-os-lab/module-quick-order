@@ -28,3 +28,12 @@ Enabled,Activé
 Allowed Customer Groups,Groupes de clients autorisés
 "When disabled, the quick order page answers a 404 page.","Lorsqu'elle est désactivée, la page de commande rapide renvoie une page 404."
 Visitors who are not logged in are sent to the login page when their group is not allowed; other customers get a 404 page.,Les visiteurs non connectés sont envoyés vers la page de connexion lorsque leur groupe n'est pas autorisé ; les autres clients obtiennent une page 404.
+Please preview fewer grouped products at a time.,Veuillez prévisualiser moins de produits groupés à la fois.
+This order cannot be found.,Cette commande est introuvable.
+Order #%1 of %2,Commande n° %1 du %2
+Or add the products of one of your orders,Ou ajoutez les produits de l'une de vos commandes
+Choose an order,Choisissez une commande
+Suggested products,Produits suggérés
+This product is no longer available.,Ce produit n'est plus disponible.
+This product is ordered from its product page.,Ce produit se commande depuis sa page produit.
+Go to the product page,Voir la page produit

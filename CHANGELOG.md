@@ -2,6 +2,36 @@
 
 All notable changes to this module are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+Customers can fill the table from one of their orders, suggestions work in every browser, and grouped products are listed in the preview.
+
+Upgrade: on Hyvä, rebuild the theme's styles.
+
+### Added
+
+- Logged-in customers can pick one of their 20 latest orders above the table: *Preview* adds its products with the ordered quantities. Only the customer's own orders, with a status shown in *My Orders*, are accepted.
+- A grouped SKU lists its associated products in the preview, each with its default quantity times the grouped line's quantity; they go to the cart as their own SKUs.
+
+### Changed
+
+- Suggestions are shown in the module's own list instead of the browser's `<datalist>`: searching by name now works in Safari, and the list is used with the arrow keys, Enter and Escape, and announced by screen readers.
+- A preview counts the products of grouped products in its 490 rows.
+- The fields of the variant and grouped product matrices are posted as `cells[n][sku]` and `cells[n][qty]` instead of `rows[n][...]`: a theme that overrides `MageOS_QuickOrder::form.phtml` must rename them.
+- The module now requires `magento/module-grouped-product` and `magento/module-sales`, which are part of every Mage-OS installation.
+
+### Fixed
+
+- A disabled product, from a past order or typed, is reported as "This product is no longer available." instead of "Unknown SKU.". A product not assigned to the store's website is still reported as an unknown SKU, so that one website does not reveal another one's catalog.
+- A bundle from a past order came back with the SKU of the order line, built from its options, and was reported as "Unknown SKU.". It now comes back with the bundle's SKU.
+- A bundle SKU, from a past order, typed or imported, is never added to the cart, as the quick order cannot pick its options: its line says "This product is ordered from its product page.", with a link to that page when the bundle is visible and salable. Before, it showed the cart's message about missing options.
+- *Add to Cart*: a line whose quantity is 0 or invalid stays in the table with its error and is not added, instead of disappearing without a message. *Preview* still removes a line set to 0.
+
+### Compatibility
+
+- Luma and Hyvä Theme: these changes were written from the source and not yet run in a store nor in Safari; unit tests cover the order ownership check, how the order lines join the form and bundle lines, CI integration tests cover grouped products.
+- Hyvä Checkout, Loki Checkout: not applicable. Elasticsuite: suggestions still query the product collection in SQL.
+
 ## [1.2.0] - 2026-11-24
 
 Lines the cart refuses stay in the table to be corrected, the preview shows tier prices and line subtotals, and the page can be turned off or reserved to some customer groups.

@@ -28,3 +28,12 @@
 "Allowed Customer Groups","Allowed Customer Groups"
 "When disabled, the quick order page answers a 404 page.","When disabled, the quick order page answers a 404 page."
 "Visitors who are not logged in are sent to the login page when their group is not allowed; other customers get a 404 page.","Visitors who are not logged in are sent to the login page when their group is not allowed; other customers get a 404 page."
+Please preview fewer grouped products at a time.,Please preview fewer grouped products at a time.
+This order cannot be found.,This order cannot be found.
+Order #%1 of %2,Order #%1 of %2
+Or add the products of one of your orders,Or add the products of one of your orders
+Choose an order,Choose an order
+Suggested products,Suggested products
+This product is no longer available.,This product is no longer available.
+This product is ordered from its product page.,This product is ordered from its product page.
+Go to the product page,Go to the product page

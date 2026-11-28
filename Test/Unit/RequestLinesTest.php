@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace MageOS\QuickOrder\Test\Unit;
 
 use MageOS\QuickOrder\Model\LineParser;
+use MageOS\QuickOrder\Model\OrderLines;
 use MageOS\QuickOrder\Model\RequestLines;
 use Magento\Framework\App\Request\Http as Request;
 use Magento\Framework\Exception\LocalizedException;
@@ -27,13 +28,14 @@ class RequestLinesTest extends TestCase
     public function testRefusedUploadIsReported(int $error, ?string $message): void
     {
         $request = $this->createStub(Request::class);
-        $request->method('getParam')->willReturnMap([['lines', null, "A,2\nB,abc"], ['rows', null, null]]);
+        $request->method('getParam')->willReturnMap([['lines', null, "A,2\nB,abc"]]);
         $request->method('getFiles')->willReturn(['name' => 'lines.csv', 'tmp_name' => '', 'error' => $error]);
         $lines = new RequestLines(
             $request,
             new LineParser(),
             $this->createStub(UploaderFactory::class),
-            $this->createStub(File::class)
+            $this->createStub(File::class),
+            $this->createStub(OrderLines::class)
         );
 
         if ($message !== null) {
@@ -54,5 +56,80 @@ class RequestLinesTest extends TestCase
             'over upload_max_filesize' => [UPLOAD_ERR_INI_SIZE, 'The CSV file is too large.'],
             'partial upload' => [UPLOAD_ERR_PARTIAL, 'The file could not be uploaded. Please try again.'],
         ];
+    }
+
+    /**
+     * The lines of the order picked add up with the typed ones and the table rows; listed matrices come back.
+     */
+    public function testOrderLinesAddUpWithTheForm(): void
+    {
+        $request = $this->createStub(Request::class);
+        $request->method('getParam')->willReturnMap([
+            ['lines', null, 'A,1'],
+            ['order', null, '42'],
+            ['rows', null, [['sku' => 'B', 'qty' => '2'], ['sku' => 'C', 'qty' => '0']]],
+            ['matrix', null, ['GROUPED', ' ', ['not a string']]],
+        ]);
+        $request->method('getFiles')->willReturn(null);
+        $orderLines = $this->createStub(OrderLines::class);
+        $orderLines->method('get')->willReturnMap([[42, ['A' => 2.0, 'B' => 1.0, 'D' => 3.0]]]);
+        $lines = new RequestLines(
+            $request,
+            new LineParser(),
+            $this->createStub(UploaderFactory::class),
+            $this->createStub(File::class),
+            $orderLines
+        );
+
+        $this->assertSame(['A' => 3.0, 'B' => 3.0, 'D' => 3.0, 'GROUPED' => 1.0], $lines->get(true));
+        $this->assertSame(['GROUPED'], $lines->matrices());
+    }
+
+    /**
+     * Adding to the cart keeps a table row set to 0, to report it; matrix cells left at 0 and empty rows are dropped.
+     */
+    public function testRowSetToZeroIsKeptWhenAddingToTheCart(): void
+    {
+        $request = $this->createStub(Request::class);
+        $request->method('getParam')->willReturnMap([
+            ['rows', null, [['sku' => 'A', 'qty' => '0'], ['sku' => '', 'qty' => '2'], ['sku' => 'B', 'qty' => '2']]],
+            ['cells', null, [
+                ['sku' => 'V1', 'qty' => ''],
+                ['sku' => 'V2', 'qty' => '0'],
+                ['sku' => 'V3', 'qty' => '1'],
+            ]],
+        ]);
+        $lines = new RequestLines(
+            $request,
+            new LineParser(),
+            $this->createStub(UploaderFactory::class),
+            $this->createStub(File::class),
+            $this->createStub(OrderLines::class)
+        );
+
+        $this->assertSame(['A' => 0.0, 'B' => 2.0, 'V3' => 1.0], $lines->get());
+        // the preview drops it: that is how a line is removed
+        $this->assertSame(['B' => 2.0, 'V3' => 1.0], $lines->get(true));
+    }
+
+    /**
+     * An order the customer may not use stops the whole form with its message.
+     */
+    public function testRefusedOrderIsReported(): void
+    {
+        $request = $this->createStub(Request::class);
+        $request->method('getParam')->willReturnMap([['order', null, '42']]);
+        $orderLines = $this->createStub(OrderLines::class);
+        $orderLines->method('get')->willThrowException(new LocalizedException(__('This order cannot be found.')));
+        $lines = new RequestLines(
+            $request,
+            new LineParser(),
+            $this->createStub(UploaderFactory::class),
+            $this->createStub(File::class),
+            $orderLines
+        );
+
+        $this->expectExceptionMessage('This order cannot be found.');
+        $lines->get();
     }
 }

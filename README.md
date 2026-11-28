@@ -7,7 +7,7 @@ Adds a storefront page, `/quickorder`, to fill the cart from a list of SKUs.
 - One product per line, `SKU,quantity` (separator: comma, semicolon or tab), typed in a text area, pasted from a spreadsheet or uploaded as a CSV file with `sku,qty` columns; the form links to a sample file. After a semicolon or a tab, a comma is a decimal separator (`SKU;2,5`).
 - *Preview* shows each line before anything reaches the cart: image, name, unit price at the quantity ordered (tier prices included), stock, subtotal, and the error the cart would raise (unknown SKU, out of stock, quantity not available...). SKU and quantity are fixed in place, then previewed again. A quantity that is not a number above 0 is reported on its line.
 - A logged-in customer can start from one of their orders: the form lists their 20 latest orders shown in *My Orders*, and *Preview* adds the products of the order picked (ordered quantities; a configurable product comes back as its variant's SKU, a bundle as the bundle's SKU). Only the customer's own orders are accepted, checked on the server.
-- The table's SKU fields suggest products while you type a SKU or a name, in a list that works with the keyboard (arrows, Enter, Escape) and screen readers (ARIA combobox), in every browser.
+- The table's SKU fields suggest products while you type the start of a SKU (from 2 characters) or of a name (from 3 characters), up to 10, in a list that works with the keyboard (arrows, Enter, Escape) and screen readers (ARIA combobox), in every browser.
 - A configurable SKU opens a matrix of its variants (last attribute in columns), with one quantity per variant. Variants go to the cart as their own simple SKUs.
 - A grouped SKU lists its associated products, each with its default quantity times the grouped line's quantity (as on the product page). They go to the cart as their own SKUs.
 - A bundle SKU, typed, imported or from a past order, is never added to the cart: the quick order cannot pick bundle options. Its line says "This product is ordered from its product page.", with a link to that page when the bundle is visible in the catalog and salable.
@@ -29,7 +29,7 @@ Mage-OS 3.6 and 4.x, and Magento Open Source 2.4.9: all share the Magento 2.4.9 
 | Hyvä Theme | Supported | Run on Mage-OS 4.0.0, PHP 8.5, Hyvä default theme 1.5.4: suggestions, preview, variant matrix, add to cart with the mini cart refreshed. |
 | Hyvä Checkout | Not applicable | The module stops at the cart and adds nothing to the checkout. |
 | Loki Checkout | Not applicable | Same. |
-| Elasticsuite | Supported | Run with Elasticsuite 2.12.2 as the search engine, under both themes (1.1). Suggestions query the product collection in SQL, not the search engine; 1.3 does not change that. |
+| Elasticsuite | Supported | Run with Elasticsuite 2.12.2 as the search engine, under both themes (1.1). Suggestions query the product collection in SQL, not the search engine, by SKU and name prefix (unreleased change, not yet run in a store). |
 
 What 1.2 adds to the page (subtotal column, tier prices, refused lines shown again after *Add to Cart*, sample file link, *Enabled* and *Allowed Customer Groups* settings) was written from the source and covered by unit tests and CI integration tests, not yet run in a store under either theme. To check: preview a product with a tier price at a quantity that reaches it; add a list with one unknown SKU and see it come back in the table; restrict the page to a group and open it as a guest.
 
@@ -58,7 +58,9 @@ bin/magento setup:upgrade
 | Setting | Default | Effect |
 |---|---|---|
 | *Enabled* | Yes | When *No*, `/quickorder`, its suggestions and its *Add to Cart* answer a 404 page. |
-| *Allowed Customer Groups* | ALL GROUPS | Customer groups that may use the page. *NOT LOGGED IN* stands for visitors. A visitor whose group is not allowed is sent to the login page; a logged-in customer of another group gets a 404 page. With no group selected, nobody gets in. |
+| *Allowed Customer Groups* | General, Wholesale, Retailer (not *NOT LOGGED IN*; until 1.3, ALL GROUPS) | Customer groups that may use the page. *NOT LOGGED IN* stands for visitors. A visitor whose group is not allowed is sent to the login page; a logged-in customer of another group gets a 404 page. With no group selected, nobody gets in. |
+
+By default visitors are sent to the login page: select *NOT LOGGED IN* (or *ALL GROUPS*) to open the page to them. A customer group you create is not allowed until you select it.
 
 After changing either setting, flush the full page cache: the page is cached per customer group.
 
@@ -80,12 +82,13 @@ The page is `/quickorder`; link to it from a CMS block or your navigation.
 - **"The CSV file is too large"**: the file is over 1 MB, or over PHP's `upload_max_filesize`. A file over PHP's `post_max_size` empties the whole form and is reported as "Please enter at least one SKU".
 - **"Please enter a quantity greater than 0"**: the line's quantity is not a number, or is 0 or negative. In a file that separates columns with commas, write decimals with a point (`SKU,2.5`). *Add to Cart* reports it too and adds the other lines; to remove a line, set it to 0 and click *Preview*.
 - **`/quickorder` answers a 404 page**: the page is disabled, or the customer's group is not among *Allowed Customer Groups*.
+- **Visitors are sent to the login page**: *NOT LOGGED IN* is not among *Allowed Customer Groups*, the default after 1.3.
 - **A line is reported with an error**: unknown SKU, out of stock, or a product that needs options (product with required custom options...); add those from the product page. Configurable products are ordered through their variant matrix, grouped products through the list of their products.
 - **"This order cannot be found."**: the order is not one of the logged-in customer's, or its status is not shown in *My Orders*.
 - **"This product is no longer available."**: the SKU belongs to a product of this website that is disabled, whether it comes from a past order, the text area or a file.
 - **A line is reported as an unknown SKU although the product exists**: the product was deleted or renamed, or is not assigned to the store's website (reported as unknown on purpose, so that a website does not reveal another one's catalog).
 - **The order list does not appear**: it is shown to logged-in customers who have orders, and needs JavaScript.
-- **Suggestions miss a product**: only products visible on the storefront are suggested; variants are reached through their configurable product.
+- **Suggestions miss a product**: only products visible on the storefront whose SKU or name starts with what is typed are suggested (not a word in the middle of the name), 10 at most; variants are reached through their configurable product.
 - **"Please preview fewer configurable products at a time"**: a preview holds at most 490 rows, variants included (two form fields per row, within PHP's default `max_input_vars` of 1000). Preview the configurable products in several batches.
 
 ## More

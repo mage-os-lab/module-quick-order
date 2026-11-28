@@ -5,8 +5,8 @@
         <mageos_quickorder>
             <general>
                 <enabled>1</enabled>
-                <!-- Magento\Customer\Api\Data\GroupInterface::CUST_GROUP_ALL -->
-                <customer_groups>32000</customer_groups>
+                <!-- General, Wholesale, Retailer: not NOT LOGGED IN (0) -->
+                <customer_groups>1,2,3</customer_groups>
             </general>
         </mageos_quickorder>
     </default>

@@ -2,11 +2,11 @@
 
 All notable changes to this module are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.3.0] - 2026-11-28
 
 Customers can fill the table from one of their orders, suggestions work in every browser, and grouped products are listed in the preview.
 
-Upgrade: on Hyvä, rebuild the theme's styles.
+Upgrade: on Hyvä, rebuild the theme's styles. A theme that overrides `MageOS_QuickOrder::form.phtml` must rename the matrix fields from `rows[n][…]` to `cells[n][…]`.
 
 ### Added
 

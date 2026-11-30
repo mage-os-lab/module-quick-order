@@ -66,10 +66,6 @@ class Preview
      */
     public function build(array $lines, array $errors = [], array $listed = []): array
     {
-        // ponytail: one full product load per row (repository, cached by SKU). Kept on purpose: each row is then
-        // added to a quote (stock, price, options), which costs as much as the load and needs the full product
-        // that Add to Cart loads too, so the preview raises the same errors. Bounded by MAX_ROWS; batch-load with
-        // a collection only if profiling shows the loads, not addProduct(), dominate.
         $quote = $this->quoteFactory->create();
         $budget = self::MAX_ROWS - count($lines);
         $matrices = [];
@@ -99,6 +95,9 @@ class Preview
             } elseif (isset($errors[$sku]) && $row['salable'] !== null && $row['url'] === null) {
                 // "salable" is null for an unknown SKU, "url" set for a bundle: their messages are clearer
                 $row['error'] = $errors[$sku];
+            }
+            if ($row['error'] !== '') {
+                $row['total'] = '';
             }
             $rows[] = $row;
         }
@@ -261,6 +260,8 @@ class Preview
 
     /**
      * Enabled product of the current website, or null.
+     *
+     * Loaded in full, once per SKU: the quote checks its required custom options, which a collection does not load.
      *
      * @param string $sku
      * @param bool $enabled false: also return a disabled product of the current website

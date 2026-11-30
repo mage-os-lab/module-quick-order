@@ -9,9 +9,13 @@ use Magento\Catalog\Helper\Image;
 use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\Product\Attribute\Source\Status;
 use Magento\Framework\Code\Generator\Io;
+use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\Filesystem\Driver\File;
+use Magento\Framework\Pricing\Amount\AmountInterface;
+use Magento\Framework\Pricing\Price\PriceInterface;
 use Magento\Framework\Pricing\PriceCurrencyInterface;
+use Magento\Framework\Pricing\PriceInfoInterface;
 use Magento\Quote\Model\Quote;
 use Magento\Quote\Model\QuoteFactory;
 use Magento\Store\Api\Data\StoreInterface;
@@ -84,6 +88,25 @@ class PreviewTest extends TestCase
     }
 
     /**
+     * A line in error has no subtotal, whether the preview's quote or Add to Cart refused it; a valid line keeps it.
+     */
+    public function testLineInErrorHasNoSubtotal(): void
+    {
+        $products = $this->createStub(ProductRepositoryInterface::class);
+        $products->method('get')->willReturn($this->product(Status::STATUS_ENABLED, [1]));
+        $quote = $this->createStub(Quote::class);
+        $quote->method('addProduct')->willReturnCallback(fn ($product, float $qty) => $qty === 999999.0
+            ? throw new LocalizedException(__('The requested qty exceeds the maximum qty allowed in shopping cart'))
+            : '');
+
+        $rows = $this->preview($products, $quote)
+            ->build(['HUGE' => 999999.0, 'REFUSED' => 1.0, 'VALID' => 1.0], ['REFUSED' => 'Refused by the cart.']);
+
+        $this->assertSame(['HUGE' => '', 'REFUSED' => '', 'VALID' => '45.00'], array_column($rows, 'total', 'sku'));
+        $this->assertSame(['45.00', '45.00', '45.00'], array_column($rows, 'price'));
+    }
+
+    /**
      * Preview over a catalog of the website 1.
      *
      * @param ProductRepositoryInterface $products
@@ -99,13 +122,9 @@ class PreviewTest extends TestCase
         $quoteFactory->method('create')->willReturn($quote);
         $image = $this->createStub(Image::class);
         $image->method('init')->willReturnSelf();
-        return new Preview(
-            $products,
-            $storeManager,
-            $quoteFactory,
-            $image,
-            $this->createStub(PriceCurrencyInterface::class)
-        );
+        $priceCurrency = $this->createStub(PriceCurrencyInterface::class);
+        $priceCurrency->method('format')->willReturnCallback(fn (float $amount) => number_format($amount, 2));
+        return new Preview($products, $storeManager, $quoteFactory, $image, $priceCurrency);
     }
 
     /**
@@ -125,6 +144,13 @@ class PreviewTest extends TestCase
         $product->method('isVisibleInSiteVisibility')->willReturn($visible);
         $product->method('isSalable')->willReturn($visible);
         $product->method('getProductUrl')->willReturn('https://shop.test/bundle.html');
+        $amount = $this->createStub(AmountInterface::class);
+        $amount->method('getValue')->willReturn(45.0);
+        $price = $this->createStub(PriceInterface::class);
+        $price->method('getAmount')->willReturn($amount);
+        $priceInfo = $this->createStub(PriceInfoInterface::class);
+        $priceInfo->method('getPrice')->willReturn($price);
+        $product->method('getPriceInfo')->willReturn($priceInfo);
         return $product;
     }
 }

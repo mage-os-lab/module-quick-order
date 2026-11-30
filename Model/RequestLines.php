@@ -43,8 +43,8 @@ class RequestLines
      *
      * @param bool $preview for a preview: drop rows set to 0, and also return the configurable and grouped SKUs
      * whose matrix is displayed ("matrix")
-     * @return array<int|string, float>
-     * @throws LocalizedException
+     * @return array<int|string, float> never empty
+     * @throws LocalizedException when the form has no SKU, too many SKUs, or a file or order that is refused
      */
     public function get(bool $preview = false): array
     {
@@ -99,6 +99,9 @@ class RequestLines
         $lines = array_replace($lines, $invalid);
         if ($preview) {
             $lines += array_fill_keys($this->matrices(), 1.0);
+        }
+        if (!$lines) {
+            throw new LocalizedException(__('Please enter at least one SKU.'));
         }
         if (count($lines) > self::MAX_LINES) {
             throw new LocalizedException(__('Please order at most %1 SKUs at a time.', self::MAX_LINES));

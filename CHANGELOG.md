@@ -4,16 +4,25 @@ All notable changes to this module are documented here. The format follows [Keep
 
 ## [Unreleased]
 
-Upgrade: visitors who are not logged in no longer get the quick order by default. If your store relies on the default *Allowed Customer Groups* and must stay open to them, select *NOT LOGGED IN* (or *ALL GROUPS*) under *Stores > Configuration > Sales > Quick Order*, then flush the full page cache. A value already saved in the configuration is kept.
+Upgrade: visitors who are not logged in no longer get the quick order by default. If your store relies on the default *Allowed Customer Groups* and must stay open to them, select *NOT LOGGED IN* (or *ALL GROUPS*) under *Stores > Configuration > Sales > Quick Order*, then flush the full page cache. A value already saved in the configuration is kept. On Hyvä, rebuild the theme's styles.
 
 ### Changed
 
 - *Allowed Customer Groups* now defaults to General, Wholesale and Retailer instead of ALL GROUPS: visitors are sent to the login page, and the suggestions answer them a 404 page. A customer group you create must be selected to get in.
 - Suggestions match the start of the SKU (from 2 characters) or of the product name (from 3 characters), SKU matches first, instead of any part of them: each keystroke no longer reads the whole catalog. A word in the middle of a name is no longer suggested.
 
+### Fixed
+
+- The preview showed some of the cart's messages in English (decimal quantity, maximum quantity...) on stores whose language pack does not translate them: the module now translates the cart's stock and quantity messages in its five languages. A language pack or theme that translates them still takes precedence.
+- A line in error no longer shows a subtotal (an absurd quantity showed one in the millions).
+- *Preview* of a form without any SKU now says "Please enter at least one SKU." instead of showing the empty table again.
+- On a phone, the price, stock, quantity and subtotal columns went off the screen: under 640 px the table shows one block per line, each value under its column label (Luma and Hyvä). On Hyvä, rebuild the theme's styles.
+- *Add to Cart* loads each product once instead of twice.
+
 ### Compatibility
 
 - Luma, Hyvä Theme: the JSON answered to the suggestion list is unchanged (`[{sku, name}]`, 10 at most); written from the source, not yet run in a store. Hyvä Checkout, Loki Checkout: not applicable. Elasticsuite: suggestions still query the product collection in SQL.
+- Luma, Hyvä Theme: the table's cells carry their column label (`data-th`), which Luma's responsive tables already display; Hyvä gets the same layout from the module's Tailwind source. A theme that overrides `MageOS_QuickOrder::form.phtml` keeps the old layout. Written from the source, not yet run in a store.
 
 ## [1.3.0] - 2026-11-28
 

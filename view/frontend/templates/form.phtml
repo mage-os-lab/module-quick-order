@@ -5,12 +5,15 @@ declare(strict_types=1);
 /** @var \Magento\Framework\Escaper $escaper */
 
 // rows of MageOS\QuickOrder\Model\Preview::build(), followed by empty lines to type in
-// ponytail: two form fields per row and per variant; past PHP's max_input_vars (1000), post the table as JSON
 $empty = ['sku' => '', 'qty' => 1, 'name' => '', 'image' => '', 'price' => '', 'total' => '', 'salable' => null,
     'error' => '', 'url' => null, 'matrix' => null];
 $rows = [...(array) $block->getData('rows'), $empty, $empty, $empty];
 $previewed = count($rows) > 3;
 $stock = fn (?bool $salable) => $salable === null ? '' : ($salable ? __('In stock') : __('Out of stock'));
+// label of a cell stacked on small screens; an empty cell gets none, and stays empty for the :empty selector
+$th = fn ($label, ?string $value = null) => $value === ''
+    ? ''
+    : ' data-th="' . $escaper->escapeHtmlAttr((string) $label) . '"';
 $index = 0;
 ?>
 <?php // posts to "add" so that Luma refreshes the cart section; the Preview button overrides it ?>
@@ -56,7 +59,7 @@ $index = 0;
     <div class="table-wrapper overflow-x-auto">
         <?php // Luma styles "data table"; the [&_...] utilities give Hyvä the same cell spacing ?>
         <table class="data table w-full text-left [&_td]:py-2 [&_td]:pr-4 [&_td]:align-top [&_th]:py-2 [&_th]:pr-4
-                      [&>tbody>tr]:border-t">
+                      [&>tbody>tr]:border-t quickorder-table">
             <caption class="table-caption sr-only"><?= $escaper->escapeHtml(__('Quick Order')) ?></caption>
             <thead>
                 <tr>
@@ -75,13 +78,10 @@ $index = 0;
                 <?php // safe by construction: escapeHtmlAttr() would encode the brackets ?>
                 <?php $skuField = $row['matrix'] ? 'matrix[]' : 'rows[' . $index . '][sku]' ?>
                 <tr>
-                    <td class="w-20">
-                        <?php if ($row['image']): ?>
-                            <img src="<?= $escaper->escapeUrl($row['image']) ?>" alt="" width="64" height="64"
-                                 loading="lazy">
-                        <?php endif; ?>
-                    </td>
-                    <td>
+                    <td class="w-20"><?php if ($row['image']): ?><img
+                            src="<?= $escaper->escapeUrl($row['image']) ?>" alt="" width="64" height="64"
+                            loading="lazy"><?php endif; ?></td>
+                    <td<?= /* @noEscape */ $th(__('SKU or product name')) ?>>
                         <input type="text"
                                name="<?= /* @noEscape */ $skuField ?>"
                                value="<?= $escaper->escapeHtmlAttr($row['sku']) ?>"
@@ -106,23 +106,29 @@ $index = 0;
                             </div>
                         <?php endif; ?>
                     </td>
-                    <td><?= $escaper->escapeHtml($row['name']) ?></td>
-                    <td><?= $escaper->escapeHtml($row['price']) ?></td>
-                    <td><?= $escaper->escapeHtml($stock($row['salable'])) ?></td>
-                    <td>
-                        <?php if (!$row['matrix']): ?>
+                    <?php $stockText = (string) $stock($row['salable']) ?>
+                    <td<?= /* @noEscape */ $th(__('Product'), $row['name']) ?>
+                        ><?= $escaper->escapeHtml($row['name']) ?></td>
+                    <td<?= /* @noEscape */ $th(__('Price'), $row['price']) ?>
+                        ><?= $escaper->escapeHtml($row['price']) ?></td>
+                    <td<?= /* @noEscape */ $th(__('Stock'), $stockText) ?>><?= $escaper->escapeHtml($stockText) ?></td>
+                    <?php if ($row['matrix']): ?>
+                        <td></td>
+                    <?php else: ?>
+                        <td<?= /* @noEscape */ $th(__('Qty')) ?>>
                             <input type="number" name="rows[<?= (int) $index ?>][qty]"
                                    value="<?= (float) $row['qty'] ?>"
                                    min="0" step="any" class="input-text form-input qty w-24"
                                    aria-label="<?= $escaper->escapeHtmlAttr(__('Qty')) ?>">
-                        <?php endif; ?>
-                    </td>
-                    <td><?= $escaper->escapeHtml($row['total']) ?></td>
+                        </td>
+                    <?php endif; ?>
+                    <td<?= /* @noEscape */ $th(__('Subtotal'), $row['total']) ?>
+                        ><?= $escaper->escapeHtml($row['total']) ?></td>
                 </tr>
                 <?php if ($row['matrix']): ?>
                     <tr>
                         <td></td>
-                        <td colspan="6">
+                        <td colspan="6" class="overflow-x-auto">
                             <table class="data table text-left">
                                 <thead>
                                     <tr>
@@ -143,7 +149,7 @@ $index = 0;
                                             $cellQty = (float) ($cell['qty'] ?? 0);
                                             $cellQty = $cellQty ? (string) $cellQty : '';
                                             ?>
-                                            <td>
+                                            <td<?= /* @noEscape */ $cell ? $th($column) : '' ?>>
                                                 <?php if ($cell): ?>
                                                     <input type="hidden" name="cells[<?= (int) $index ?>][sku]"
                                                            value="<?= $escaper->escapeHtmlAttr($cell['sku']) ?>">

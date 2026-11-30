@@ -8,6 +8,7 @@ use MageOS\QuickOrder\Model\FormPage;
 use MageOS\QuickOrder\Model\Preview;
 use MageOS\QuickOrder\Model\RequestLines;
 use Magento\Catalog\Api\ProductRepositoryInterface;
+use Magento\Catalog\Model\Product;
 use Magento\Checkout\Model\Cart;
 use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\Controller\Result\RedirectFactory;
@@ -17,8 +18,8 @@ use Magento\Framework\Message\ManagerInterface;
 /**
  * Adds the posted SKU lines, uploaded CSV file and preview table rows to the cart.
  *
- * shortcut: products with required options (configurable...) are rejected with core's message; order the child
- * SKU instead (the preview's variant matrix does that for configurable products). Bundles are never added.
+ * A product with required options (configurable...) is refused with the cart's message: its variants are ordered
+ * through the preview's matrix. Bundles are never added.
  */
 class Add implements HttpPostActionInterface
 {
@@ -53,9 +54,6 @@ class Add implements HttpPostActionInterface
         $redirect = $this->redirectFactory->create();
         try {
             $lines = $this->lines->get();
-            if (!$lines) {
-                throw new LocalizedException(__('Please enter at least one SKU.'));
-            }
         } catch (LocalizedException $e) {
             $this->messages->addErrorMessage($e->getMessage());
             return $redirect->setPath('quickorder');
@@ -69,10 +67,13 @@ class Add implements HttpPostActionInterface
                     throw new LocalizedException(__('Please enter a quantity greater than 0.'));
                 }
                 $product = $this->products->get((string) $sku);
+                if (!$product instanceof Product) {
+                    throw new LocalizedException(__('Unknown SKU.'));
+                }
                 if ($product->getTypeId() === Preview::BUNDLE) {
                     throw new LocalizedException(__('This product is ordered from its product page.'));
                 }
-                $this->cart->addProduct((int) $product->getId(), ['qty' => $qty]);
+                $this->cart->addProduct($product, ['qty' => $qty]);
                 $added++;
             } catch (LocalizedException $e) {
                 $refused[$sku] = $qty;

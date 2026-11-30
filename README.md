@@ -5,7 +5,9 @@
 Adds a storefront page, `/quickorder`, to fill the cart from a list of SKUs.
 
 - One product per line, `SKU,quantity` (separator: comma, semicolon or tab), typed in a text area, pasted from a spreadsheet or uploaded as a CSV file with `sku,qty` columns; the form links to a sample file. After a semicolon or a tab, a comma is a decimal separator (`SKU;2,5`).
-- *Preview* shows each line before anything reaches the cart: image, name, unit price at the quantity ordered (tier prices included), stock, subtotal, and the error the cart would raise (unknown SKU, out of stock, quantity not available...). SKU and quantity are fixed in place, then previewed again. A quantity that is not a number above 0 is reported on its line.
+- *Preview* shows each line before anything reaches the cart: image, name, unit price at the quantity ordered (tier prices included), stock, subtotal, and the error the cart would raise (unknown SKU, out of stock, quantity not available...); a line in error has no subtotal. SKU and quantity are fixed in place, then previewed again. A quantity that is not a number above 0 is reported on its line, and a form without any SKU says "Please enter at least one SKU.".
+- The cart's stock and quantity messages shown in the table (minimum, maximum, increments, decimal quantity, quantity not available, out of stock) are translated by the module in its five languages, for stores whose language pack lacks them; a language pack or theme that translates them takes precedence.
+- On small screens (under 640 px), the table shows one block per line, each value under its column label; a variant matrix scrolls sideways.
 - A logged-in customer can start from one of their orders: the form lists their 20 latest orders shown in *My Orders*, and *Preview* adds the products of the order picked (ordered quantities; a configurable product comes back as its variant's SKU, a bundle as the bundle's SKU). Only the customer's own orders are accepted, checked on the server.
 - The table's SKU fields suggest products while you type the start of a SKU (from 2 characters) or of a name (from 3 characters), up to 10, in a list that works with the keyboard (arrows, Enter, Escape) and screen readers (ARIA combobox), in every browser.
 - A configurable SKU opens a matrix of its variants (last attribute in columns), with one quantity per variant. Variants go to the cart as their own simple SKUs.
@@ -39,6 +41,8 @@ What 1.3 adds (past orders, the suggestion list that replaces the browser's `<da
 - Suggestions, in Safari, Chrome and Firefox: type part of a product name in a SKU field, move with the arrow keys, pick with Enter (the form must not be submitted), close with Escape, pick with the mouse; with a screen reader, the list and the highlighted product are announced. The list sits under the field, above the table.
 - Preview a bundle SKU, then pick an order that contains a bundle: the line shows the bundle's SKU and "This product is ordered from its product page." with a link to it; *Add to Cart* leaves it in the table.
 - Preview a grouped SKU with a quantity of 2: its products are listed with twice their default quantity; set one to 0 and preview again: it stays at 0.
+
+The small-screen layout of the table, the translated cart messages, the missing subtotal on lines in error and the message of an empty preview (unreleased changes) were written from the source, with unit tests, and not yet run in a store. To check, under Luma and Hyvä at 390 px wide: preview `24-MB01,2`, `FOO,1` and `24-MB02,1.5`; each line is a block with *Price*, *Stock*, *Qty* and *Subtotal* labels, nothing goes off the screen, and the decimal quantity is refused in the store's language, without a subtotal.
 
 On Hyvä, the template uses Tailwind classes: rebuild the theme's styles after installing the module (it registers itself for Hyvä's Tailwind compilation).
 

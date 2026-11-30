@@ -56,8 +56,6 @@ class Suggest implements HttpGetActionInterface
             // prefix on e.sku: served by the unique SKU index, no catalog scan
             $products = $this->find('sku', $like, self::LIMIT);
             if (count($products) < self::LIMIT && mb_strlen($query) >= self::MIN_NAME_LENGTH) {
-                // ponytail: the EAV name has no value index, this reads the name rows of the catalog;
-                // query the search engine instead if large catalogs make it slow.
                 $products += $this->find('name', $like, self::LIMIT - count($products), array_keys($products));
             }
         }

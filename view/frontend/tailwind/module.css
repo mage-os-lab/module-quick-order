@@ -1,2 +1,22 @@
 @source "../templates";
 @source "../layout";
+
+/* Hyvä: one block per line on small screens, each cell under its column label, as Luma's tables do */
+@media (width < 40rem) {
+    .quickorder-table,
+    .quickorder-table > tbody,
+    .quickorder-table > tbody > tr,
+    .quickorder-table > tbody > tr > td {
+        display: block;
+    }
+
+    .quickorder-table > thead,
+    .quickorder-table > tbody > tr > td:empty {
+        display: none;
+    }
+
+    .quickorder-table > tbody > tr > td[data-th]::before {
+        content: attr(data-th) ": ";
+        font-weight: 600;
+    }
+}

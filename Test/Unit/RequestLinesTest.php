@@ -113,6 +113,40 @@ class RequestLinesTest extends TestCase
     }
 
     /**
+     * A form without any SKU, previewed or added to the cart, says so instead of showing an empty table.
+     *
+     * @param bool $preview
+     */
+    #[DataProvider('actions')]
+    public function testEmptyFormIsReported(bool $preview): void
+    {
+        $request = $this->createStub(Request::class);
+        $request->method('getParam')->willReturnMap([
+            ['lines', null, " \n"],
+            ['rows', null, [['sku' => '', 'qty' => '1']]],
+        ]);
+        $lines = new RequestLines(
+            $request,
+            new LineParser(),
+            $this->createStub(UploaderFactory::class),
+            $this->createStub(File::class),
+            $this->createStub(OrderLines::class)
+        );
+
+        $this->expectException(LocalizedException::class);
+        $this->expectExceptionMessage('Please enter at least one SKU.');
+        $lines->get($preview);
+    }
+
+    /**
+     * @return array<string, array{bool}>
+     */
+    public static function actions(): array
+    {
+        return ['preview' => [true], 'add to cart' => [false]];
+    }
+
+    /**
      * An order the customer may not use stops the whole form with its message.
      */
     public function testRefusedOrderIsReported(): void

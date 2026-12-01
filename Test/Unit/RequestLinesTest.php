@@ -113,6 +113,24 @@ class RequestLinesTest extends TestCase
     }
 
     /**
+     * Removing the last line of a preview (quantity set to 0) gives the empty form back, without an error.
+     */
+    public function testRemovingTheLastPreviewedLineIsNotAnError(): void
+    {
+        $request = $this->createStub(Request::class);
+        $request->method('getParam')->willReturnMap([['rows', null, [['sku' => 'A', 'qty' => '0']]]]);
+        $lines = new RequestLines(
+            $request,
+            new LineParser(),
+            $this->createStub(UploaderFactory::class),
+            $this->createStub(File::class),
+            $this->createStub(OrderLines::class)
+        );
+
+        $this->assertSame([], $lines->get(true));
+    }
+
+    /**
      * A form without any SKU, previewed or added to the cart, says so instead of showing an empty table.
      *
      * @param bool $preview

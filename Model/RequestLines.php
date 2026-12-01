@@ -43,7 +43,7 @@ class RequestLines
      *
      * @param bool $preview for a preview: drop rows set to 0, and also return the configurable and grouped SKUs
      * whose matrix is displayed ("matrix")
-     * @return array<int|string, float> never empty
+     * @return array<int|string, float> empty only for a preview whose last rows were removed
      * @throws LocalizedException when the form has no SKU, too many SKUs, or a file or order that is refused
      */
     public function get(bool $preview = false): array
@@ -84,6 +84,7 @@ class RequestLines
             }
         }
         $invalid = [];
+        $removed = false;
         foreach (['rows', 'cells'] as $param) {
             foreach ((array) $this->request->getParam($param) as $row) {
                 $sku = is_array($row) && is_string($row['sku'] ?? null) ? trim($row['sku']) : '';
@@ -93,12 +94,17 @@ class RequestLines
                 } elseif ($sku !== '' && $param === 'rows' && !$preview) {
                     $lines[$sku] ??= 0.0; // keeps the row in its place
                     $invalid[$sku] = 0.0;
+                } elseif ($sku !== '' && $param === 'rows') {
+                    $removed = true;
                 }
             }
         }
         $lines = array_replace($lines, $invalid);
         if ($preview) {
             $lines += array_fill_keys($this->matrices(), 1.0);
+        }
+        if (!$lines && $removed) {
+            return [];
         }
         if (!$lines) {
             throw new LocalizedException(__('Please enter at least one SKU.'));

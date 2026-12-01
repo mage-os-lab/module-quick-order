@@ -10,6 +10,7 @@ Upgrade: visitors who are not logged in no longer get the quick order by default
 
 - *Allowed Customer Groups* now defaults to General, Wholesale and Retailer instead of ALL GROUPS: visitors are sent to the login page, and the suggestions answer them a 404 page. A customer group you create must be selected to get in.
 - Suggestions match the start of the SKU (from 2 characters) or of the product name (from 3 characters), SKU matches first, instead of any part of them: each keystroke no longer reads the whole catalog. A word in the middle of a name is no longer suggested.
+- Picking a suggestion previews the table at once: the line shows its image, name, price and stock, instead of the SKU alone until *Preview* was clicked. The page is reloaded, as with *Preview*.
 
 ### Fixed
 

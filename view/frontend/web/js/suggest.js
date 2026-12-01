@@ -45,6 +45,8 @@
     function choose(option) {
         field.value = option.dataset.sku;
         close();
+        // the server renders the preview: submit it, so that the picked line shows its name, price and stock
+        field.form?.querySelector('button[formaction]')?.click();
     }
 
     function open(input, products) {

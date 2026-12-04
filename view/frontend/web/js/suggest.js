@@ -20,6 +20,16 @@
         isField = target => target instanceof HTMLInputElement
             && target.getAttribute('aria-controls') === list.id;
 
+    // back from the preview a pick triggered: carry on in the next empty SKU field
+    try {
+        if (sessionStorage.getItem(list.id)) {
+            sessionStorage.removeItem(list.id);
+            [...document.querySelectorAll('input[aria-controls="' + list.id + '"]')].find(input => !input.value)?.focus();
+        }
+    } catch (error) {
+        // storage refused: nothing to restore
+    }
+
     function close() {
         field?.setAttribute('aria-expanded', 'false');
         field?.removeAttribute('aria-activedescendant');
@@ -46,6 +56,11 @@
         field.value = option.dataset.sku;
         close();
         // the server renders the preview: submit it, so that the picked line shows its name, price and stock
+        try {
+            sessionStorage.setItem(list.id, '1');
+        } catch (error) {
+            // storage refused: the preview still shows, the focus starts from the top of the page
+        }
         field.form?.querySelector('button[formaction]')?.click();
     }
 

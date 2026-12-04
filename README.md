@@ -9,7 +9,7 @@ Adds a storefront page, `/quickorder`, to fill the cart from a list of SKUs.
 - The cart's stock and quantity messages shown in the table (minimum, maximum, increments, decimal quantity, quantity not available, out of stock) are translated by the module in its five languages, for stores whose language pack lacks them; a language pack or theme that translates them takes precedence.
 - On small screens (under 640 px), the table shows one block per line, each value under its column label; a variant matrix scrolls sideways.
 - A logged-in customer can start from one of their orders: the form lists their 20 latest orders shown in *My Orders*, and *Preview* adds the products of the order picked (ordered quantities; a configurable product comes back as its variant's SKU, a bundle as the bundle's SKU). Only the customer's own orders are accepted, checked on the server.
-- The table's SKU fields suggest products while you type the start of a SKU (from 2 characters) or of a name (from 3 characters), up to 10, in a list that works with the keyboard (arrows, Enter, Escape) and screen readers (ARIA combobox), in every browser. Picking a suggestion previews the table again, so the line shows its name, price and stock at once.
+- The table's SKU fields suggest products while you type the start of a SKU (from 2 characters) or of a name (from 3 characters), up to 10, in a list that works with the keyboard (arrows, Enter, Escape) and screen readers (ARIA combobox), in every browser. Picking a suggestion previews the table again, so the line shows its name, price and stock at once, and puts the focus in the next empty SKU field.
 - A configurable SKU opens a matrix of its variants (last attribute in columns), with one quantity per variant. Variants go to the cart as their own simple SKUs.
 - A grouped SKU lists its associated products, each with its default quantity times the grouped line's quantity (as on the product page). They go to the cart as their own SKUs.
 - A bundle SKU, typed, imported or from a past order, is never added to the cart: the quick order cannot pick bundle options. Its line says "This product is ordered from its product page.", with a link to that page when the bundle is visible in the catalog and salable.
@@ -23,7 +23,7 @@ No menu link is added: link to `/quickorder` from a CMS block or your navigation
 
 ## Compatibility
 
-Mage-OS 4.0, PHP 8.4 and 8.5. CI runs the check-extension workflow on the currently supported Mage-OS versions (today Mage-OS 4.0.0 with PHP 8.5); developed on Mage-OS 4.0.0 with PHP 8.5, unit tests and static analysis also run on PHP 8.4. GraphQL is not supported.
+Mage-OS 4.0, PHP 8.3 to 8.5. CI runs the check-extension workflow on the currently supported Mage-OS versions (today Mage-OS 4.0.0 with PHP 8.5); developed on Mage-OS 4.0.0 with PHP 8.5, unit tests and static analysis also run on PHP 8.3 and 8.4. Mage-OS 3.6 and Magento Open Source 2.4.9 share the same Magento 2.4.9 base (`magento/framework` ^103.0.9): the module still installs on them, but is no longer tested there. GraphQL is not supported.
 
 | Target | Status | Verified |
 |---|---|---|

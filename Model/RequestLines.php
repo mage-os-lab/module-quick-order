@@ -43,13 +43,12 @@ class RequestLines
      *
      * @param bool $preview for a preview: drop rows set to 0, and also return the configurable and grouped SKUs
      * whose matrix is displayed ("matrix")
-     * @return array<int|string, float>
-     * @throws LocalizedException
+     * @return array<int|string, float> empty only for a preview whose last rows were removed
+     * @throws LocalizedException when the form has no SKU, too many SKUs, or a file or order that is refused
      */
     public function get(bool $preview = false): array
     {
-        $text = $this->request->getParam('lines');
-        $text = is_string($text) ? $text : '';
+        $text = $this->text();
         $file = $this->request->getFiles('csv');
         // PHP refused the file (upload_max_filesize, partial upload...): say so instead of ignoring it
         $error = (int) ($file['error'] ?? UPLOAD_ERR_OK);
@@ -84,6 +83,7 @@ class RequestLines
             }
         }
         $invalid = [];
+        $removed = false;
         foreach (['rows', 'cells'] as $param) {
             foreach ((array) $this->request->getParam($param) as $row) {
                 $sku = is_array($row) && is_string($row['sku'] ?? null) ? trim($row['sku']) : '';
@@ -93,6 +93,8 @@ class RequestLines
                 } elseif ($sku !== '' && $param === 'rows' && !$preview) {
                     $lines[$sku] ??= 0.0; // keeps the row in its place
                     $invalid[$sku] = 0.0;
+                } elseif ($sku !== '' && $param === 'rows') {
+                    $removed = true;
                 }
             }
         }
@@ -100,10 +102,46 @@ class RequestLines
         if ($preview) {
             $lines += array_fill_keys($this->matrices(), 1.0);
         }
+        // a previewed table whose SKUs were all cleared, or set to 0, gives the empty form back
+        if (!$lines && ($removed || ($preview && $this->request->getParam('previewed')))) {
+            return [];
+        }
+        if (!$lines) {
+            throw new LocalizedException(__('Please enter at least one SKU.'));
+        }
         if (count($lines) > self::MAX_LINES) {
             throw new LocalizedException(__('Please order at most %1 SKUs at a time.', self::MAX_LINES));
         }
         return $lines;
+    }
+
+    /**
+     * The "lines" text as typed.
+     */
+    public function text(): string
+    {
+        $text = $this->request->getParam('lines');
+        return is_string($text) ? $text : '';
+    }
+
+    /**
+     * The table rows and matrix cells as typed, to show the form again when it is refused.
+     *
+     * @return array<int, array{sku: string, qty: float}>
+     */
+    public function typed(): array
+    {
+        $typed = [];
+        foreach (['rows', 'cells'] as $param) {
+            foreach ((array) $this->request->getParam($param) as $row) {
+                $sku = is_array($row) && is_string($row['sku'] ?? null) ? trim($row['sku']) : '';
+                $qty = is_array($row) && is_numeric($row['qty'] ?? null) ? (float) $row['qty'] : 0.0;
+                if ($sku !== '' && ($param === 'rows' || $qty > 0)) {
+                    $typed[] = ['sku' => $sku, 'qty' => $qty];
+                }
+            }
+        }
+        return $typed;
     }
 
     /**

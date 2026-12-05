@@ -37,3 +37,11 @@ Suggested products,Produits suggérés
 This product is no longer available.,Ce produit n'est plus disponible.
 This product is ordered from its product page.,Ce produit se commande depuis sa page produit.
 Go to the product page,Voir la page produit
+The fewest you may purchase is %1.,La quantité minimale que vous pouvez acheter est de %1.
+The requested qty exceeds the maximum qty allowed in shopping cart,La quantité demandée dépasse la quantité maximale autorisée dans le panier
+You can buy this product only in quantities of %1 at a time.,Vous ne pouvez acheter ce produit que par multiples de %1.
+You cannot use decimal quantity for this product.,Ce produit ne peut pas être commandé en quantité décimale.
+The requested qty. is not available,La quantité demandée n'est pas disponible
+Not enough items for sale,Pas assez d'articles disponibles à la vente
+Only %1 of %2 available,Seulement %1 disponible(s) sur %2
+This product is out of stock.,Ce produit est en rupture de stock.

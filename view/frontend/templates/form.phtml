@@ -4,10 +4,10 @@ declare(strict_types=1);
 /** @var \Magento\Framework\View\Element\Template $block */
 /** @var \Magento\Framework\Escaper $escaper */
 
-// rows of MageOS\QuickOrder\Model\Preview::build(), followed by empty lines to type in
+// rows of MageOS\QuickOrder\Model\Preview::build() or of a refused form, followed by empty lines to type in
 $empty = ['sku' => '', 'qty' => 1, 'name' => '', 'image' => '', 'price' => '', 'total' => '', 'salable' => null,
     'error' => '', 'url' => null, 'matrix' => null];
-$rows = [...(array) $block->getData('rows'), $empty, $empty, $empty];
+$rows = [...array_map(fn (array $row) => $row + $empty, (array) $block->getData('rows')), $empty, $empty, $empty];
 $previewed = count($rows) > 3;
 $stock = fn (?bool $salable) => $salable === null ? '' : ($salable ? __('In stock') : __('Out of stock'));
 // label of a cell stacked on small screens; an empty cell gets none, and stays empty for the :empty selector
@@ -22,13 +22,18 @@ $index = 0;
       enctype="multipart/form-data"
       class="quickorder space-y-4">
     <?= /* @noEscape */ $block->getBlockHtml('formkey') ?>
+    <?php if ($previewed): ?>
+        <?php // clearing every SKU of this table removes its lines instead of being an empty form ?>
+        <input type="hidden" name="previewed" value="1">
+    <?php endif; ?>
     <div class="max-w-xl">
         <label for="quickorder-lines" class="label">
             <?= $escaper->escapeHtml(__('One product per line: SKU,quantity')) ?>
         </label>
         <textarea id="quickorder-lines" name="lines" rows="<?= $previewed ? 3 : 8 ?>"
                   class="input-text form-input w-full"
-                  placeholder="24-MB01,2&#10;24-MB02,1"></textarea>
+                  placeholder="24-MB01,2&#10;24-MB02,1"
+        ><?= $escaper->escapeHtml((string) $block->getData('lines')) ?></textarea>
     </div>
     <div>
         <label for="quickorder-csv" class="label">

@@ -58,7 +58,8 @@ class Index implements HttpGetActionInterface, HttpPostActionInterface
                 $rows = $this->preview->build($this->lines->get(true), [], $this->lines->matrices());
             } catch (LocalizedException $e) {
                 $this->messages->addErrorMessage($e->getMessage());
-                return $this->redirectFactory->create()->setPath('quickorder');
+                // shows the form again rather than redirecting, which would empty it
+                return $this->formPage->create($this->lines->typed(), $this->lines->text());
             }
         }
         return $this->formPage->create($rows);

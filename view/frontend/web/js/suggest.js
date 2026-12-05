@@ -53,8 +53,15 @@
     }
 
     function choose(option) {
+        const qty = field.closest('tr')?.querySelector('input[type="number"]');
+
         field.value = option.dataset.sku;
         close();
+        // a preview drops a line whose quantity is not above 0: let the customer set it first
+        if (qty && !(Number(qty.value) > 0)) {
+            qty.focus();
+            return;
+        }
         // the server renders the preview: submit it, so that the picked line shows its name, price and stock
         try {
             sessionStorage.setItem(list.id, '1');

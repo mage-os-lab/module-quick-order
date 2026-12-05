@@ -56,7 +56,8 @@ class Add implements HttpPostActionInterface
             $lines = $this->lines->get();
         } catch (LocalizedException $e) {
             $this->messages->addErrorMessage($e->getMessage());
-            return $redirect->setPath('quickorder');
+            // shows the form again rather than redirecting, which would empty it
+            return $this->formPage->create($this->lines->typed(), $this->lines->text());
         }
 
         $added = 0;

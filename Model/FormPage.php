@@ -23,9 +23,10 @@ class FormPage
     /**
      * The quick order page showing the given rows.
      *
-     * @param array<int,array<string,mixed>> $rows rows of Preview::build()
+     * @param array<int,array<string,mixed>> $rows rows of Preview::build(), or RequestLines::typed()
+     * @param string $lines text put back in the "lines" field
      */
-    public function create(array $rows): Page
+    public function create(array $rows, string $lines = ''): Page
     {
         $page = $this->pageFactory->create();
         // the "add" action shows the same page when lines are refused
@@ -34,6 +35,7 @@ class FormPage
         $form = $page->getLayout()->getBlock('quickorder.form');
         if ($form instanceof AbstractBlock) {
             $form->setData('rows', $rows);
+            $form->setData('lines', $lines);
         }
         return $page;
     }

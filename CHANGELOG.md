@@ -17,6 +17,9 @@ Upgrade: visitors who are not logged in no longer get the quick order by default
 - The preview showed some of the cart's messages in English (decimal quantity, maximum quantity...) on stores whose language pack does not translate them: the module now translates the cart's stock and quantity messages in its five languages. A language pack or theme that translates them still takes precedence.
 - A line in error no longer shows a subtotal (an absurd quantity showed one in the millions).
 - *Preview* of a form without any SKU now says "Please enter at least one SKU." instead of showing the empty table again. Removing the last line of a preview (quantity set to 0) gives the empty form back, without that message.
+- A preview or an *Add to Cart* refused as a whole (over 200 SKUs, no SKU...) no longer empties the form: the page comes back with the error, the typed lines and the table rows (an uploaded file must be chosen again).
+- Picking a suggestion on a line whose quantity is 0 no longer previews the table, which removed that line: the focus goes to its quantity.
+- Clearing every SKU of a preview gives the empty form back, like setting their quantity to 0, instead of "Please enter at least one SKU."
 - On a phone, the price, stock, quantity and subtotal columns went off the screen: under 640 px the table shows one block per line, each value under its column label (Luma and Hyvä). On Hyvä, rebuild the theme's styles.
 - *Add to Cart* loads each product once instead of twice.
 

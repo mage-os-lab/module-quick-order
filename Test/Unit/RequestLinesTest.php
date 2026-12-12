@@ -113,6 +113,104 @@ class RequestLinesTest extends TestCase
     }
 
     /**
+     * Removing the last line of a preview (quantity set to 0) gives the empty form back, without an error.
+     */
+    public function testRemovingTheLastPreviewedLineIsNotAnError(): void
+    {
+        $request = $this->createStub(Request::class);
+        $request->method('getParam')->willReturnMap([['rows', null, [['sku' => 'A', 'qty' => '0']]]]);
+        $lines = new RequestLines(
+            $request,
+            new LineParser(),
+            $this->createStub(UploaderFactory::class),
+            $this->createStub(File::class),
+            $this->createStub(OrderLines::class)
+        );
+
+        $this->assertSame([], $lines->get(true));
+    }
+
+    /**
+     * Clearing every SKU of a previewed table gives the empty form back, like setting their quantity to 0.
+     */
+    public function testClearingTheLastPreviewedSkuIsNotAnError(): void
+    {
+        $request = $this->createStub(Request::class);
+        $request->method('getParam')->willReturnMap([
+            ['previewed', null, '1'],
+            ['rows', null, [['sku' => '', 'qty' => '2']]],
+        ]);
+        $lines = new RequestLines(
+            $request,
+            new LineParser(),
+            $this->createStub(UploaderFactory::class),
+            $this->createStub(File::class),
+            $this->createStub(OrderLines::class)
+        );
+
+        $this->assertSame([], $lines->get(true));
+        $this->expectExceptionMessage('Please enter at least one SKU.');
+        $lines->get();
+    }
+
+    /**
+     * A refused form comes back as typed: rows with a SKU, even at 0, and matrix cells with a quantity.
+     */
+    public function testTypedRowsComeBack(): void
+    {
+        $request = $this->createStub(Request::class);
+        $request->method('getParam')->willReturnMap([
+            ['lines', null, 'A,1'],
+            ['rows', null, [['sku' => ' B ', 'qty' => '0'], ['sku' => '', 'qty' => '1'], 'not a row']],
+            ['cells', null, [['sku' => 'V1', 'qty' => ''], ['sku' => 'V2', 'qty' => '3']]],
+        ]);
+        $lines = new RequestLines(
+            $request,
+            new LineParser(),
+            $this->createStub(UploaderFactory::class),
+            $this->createStub(File::class),
+            $this->createStub(OrderLines::class)
+        );
+
+        $this->assertSame([['sku' => 'B', 'qty' => 0.0], ['sku' => 'V2', 'qty' => 3.0]], $lines->typed());
+        $this->assertSame('A,1', $lines->text());
+    }
+
+    /**
+     * A form without any SKU, previewed or added to the cart, says so instead of showing an empty table.
+     *
+     * @param bool $preview
+     */
+    #[DataProvider('actions')]
+    public function testEmptyFormIsReported(bool $preview): void
+    {
+        $request = $this->createStub(Request::class);
+        $request->method('getParam')->willReturnMap([
+            ['lines', null, " \n"],
+            ['rows', null, [['sku' => '', 'qty' => '1']]],
+        ]);
+        $lines = new RequestLines(
+            $request,
+            new LineParser(),
+            $this->createStub(UploaderFactory::class),
+            $this->createStub(File::class),
+            $this->createStub(OrderLines::class)
+        );
+
+        $this->expectException(LocalizedException::class);
+        $this->expectExceptionMessage('Please enter at least one SKU.');
+        $lines->get($preview);
+    }
+
+    /**
+     * @return array<string, array{bool}>
+     */
+    public static function actions(): array
+    {
+        return ['preview' => [true], 'add to cart' => [false]];
+    }
+
+    /**
      * An order the customer may not use stops the whole form with its message.
      */
     public function testRefusedOrderIsReported(): void

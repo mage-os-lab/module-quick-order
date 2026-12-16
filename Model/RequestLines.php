@@ -103,7 +103,7 @@ class RequestLines
             $lines += array_fill_keys($this->matrices(), 1.0);
         }
         // a previewed table whose SKUs were all cleared, or set to 0, gives the empty form back
-        if (!$lines && ($removed || ($preview && $this->request->getParam('previewed')))) {
+        if (!$lines && ($removed || ($preview && $this->previewed()))) {
             return [];
         }
         if (!$lines) {
@@ -113,6 +113,14 @@ class RequestLines
             throw new LocalizedException(__('Please order at most %1 SKUs at a time.', self::MAX_LINES));
         }
         return $lines;
+    }
+
+    /**
+     * Whether the form was posted from a table that had been previewed.
+     */
+    public function previewed(): bool
+    {
+        return (bool) $this->request->getParam('previewed');
     }
 
     /**

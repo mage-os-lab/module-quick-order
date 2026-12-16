@@ -25,8 +25,9 @@ class FormPage
      *
      * @param array<int,array<string,mixed>> $rows rows of Preview::build(), or RequestLines::typed()
      * @param string $lines text put back in the "lines" field
+     * @param bool $previewed whether the rows were previewed, which is what offers Add to Cart
      */
-    public function create(array $rows, string $lines = ''): Page
+    public function create(array $rows, string $lines = '', bool $previewed = true): Page
     {
         $page = $this->pageFactory->create();
         // the "add" action shows the same page when lines are refused
@@ -36,6 +37,7 @@ class FormPage
         if ($form instanceof AbstractBlock) {
             $form->setData('rows', $rows);
             $form->setData('lines', $lines);
+            $form->setData('previewed', $previewed && $rows);
         }
         return $page;
     }

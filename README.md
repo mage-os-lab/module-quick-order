@@ -31,7 +31,7 @@ Mage-OS 4, PHP 8.3 to 8.5. CI runs the check-extension workflow on the currently
 | Hyvä Theme | Supported | Run on Mage-OS 4.0.0, PHP 8.5, Hyvä default theme 1.5.4: suggestions, preview, variant matrix, add to cart with the mini cart refreshed. |
 | Hyvä Checkout | Not applicable | The module stops at the cart and adds nothing to the checkout. |
 | Loki Checkout | Not applicable | Same. |
-| Elasticsuite | Supported | Run with Elasticsuite 2.12.2 as the search engine, under both themes (1.1). Suggestions query the product collection in SQL, not the search engine, by SKU and name prefix (unreleased change, run on Hyvä with Elasticsuite installed). |
+| Elasticsuite | Supported | Run with Elasticsuite 2.12.2 as the search engine, under both themes (1.1). Suggestions query the product collection in SQL, not the search engine, by SKU and name prefix (since 2.0, run on Hyvä with Elasticsuite installed). |
 
 What 1.2 adds to the page (subtotal column, tier prices, refused lines shown again after *Add to Cart*, sample file link, *Enabled* and *Allowed Customer Groups* settings) was written from the source and covered by unit tests and CI integration tests, not yet run in a store under either theme. To check: preview a product with a tier price at a quantity that reaches it; add a list with one unknown SKU and see it come back in the table; restrict the page to a group and open it as a guest.
 
@@ -42,7 +42,7 @@ What 1.3 adds (past orders, the suggestion list that replaces the browser's `<da
 - Preview a bundle SKU, then pick an order that contains a bundle: the line shows the bundle's SKU and "This product is ordered from its product page." with a link to it; *Add to Cart* leaves it in the table.
 - Preview a grouped SKU with a quantity of 2: its products are listed with twice their default quantity; set one to 0 and preview again: it stays at 0.
 
-The small-screen layout of the table, the translated cart messages, the missing subtotal on lines in error and the message of an empty preview (unreleased changes) were run on Hyvä (Mage-OS 4.0.0, 390 px wide, French store view), as were the suggestions by prefix and the preview shown when a suggestion is picked; none of it was run on Luma. To check, under Luma at 390 px wide: preview `24-MB01,2`, `FOO,1` and `24-MB02,1.5`; each line is a block with *Price*, *Stock*, *Qty* and *Subtotal* labels, nothing goes off the screen, and the decimal quantity is refused in the store's language, without a subtotal.
+What 2.0 changes was run on Mage-OS 4.1.0 with PHP 8.4. Under the Hyvä default theme 1.5.5 and Luma: the preview shown when a suggestion is picked (mouse and keyboard), a form over 200 SKUs refused without losing its lines, lines in error without a subtotal, the one-block-per-line table at 390 px wide, *Add to Cart*. Under Hyvä only: the cart messages in German, the message of an empty form, a suggestion picked on a line at quantity 0, a preview cleared of its SKUs. Not run in a browser: the translation of the sold-out message, *Add to Cart* hidden on a refused form that was never previewed (integration test only), and the French, Spanish and Italian cart messages under Luma.
 
 On Hyvä, the template uses Tailwind classes: rebuild the theme's styles after installing the module (it registers itself for Hyvä's Tailwind compilation).
 

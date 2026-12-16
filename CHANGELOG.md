@@ -2,7 +2,9 @@
 
 All notable changes to this module are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.0.0] - 2026-12-16
+
+Visitors who are not logged in no longer get the quick order by default, suggestions match the start of the SKU or name, and picking one previews the table at once.
 
 Upgrade: visitors who are not logged in no longer get the quick order by default. If your store relies on the default *Allowed Customer Groups* and must stay open to them, select *NOT LOGGED IN* (or *ALL GROUPS*) under *Stores > Configuration > Sales > Quick Order*, then flush the full page cache. A value already saved in the configuration is kept. On Hyvä, rebuild the theme's styles.
 
@@ -27,8 +29,8 @@ Upgrade: visitors who are not logged in no longer get the quick order by default
 ### Compatibility
 
 - CI runs on Mage-OS 4.2.0 instead of 3.6.0: the module still installs on Mage-OS 3.6 and Magento Open Source 2.4.9, but is no longer tested there. PHP 8.3 to 8.5, as before. Development tools: PHPUnit 12 or 13.4 depending on the PHP version, Magento Coding Standard 42, phpstan-magento 0.45, check-extension actions 9.5.0.
-- Luma, Hyvä Theme: the JSON answered to the suggestion list is unchanged (`[{sku, name}]`, 10 at most); run on Hyvä (Mage-OS 4.0.0), not on Luma. Hyvä Checkout, Loki Checkout: not applicable. Elasticsuite: suggestions still query the product collection in SQL.
-- Luma, Hyvä Theme: the table's cells carry their column label (`data-th`), which Luma's responsive tables already display; Hyvä gets the same layout from the module's Tailwind source. A theme that overrides `MageOS_QuickOrder::form.phtml` keeps the old layout. Run on Hyvä at 390 px wide (Mage-OS 4.0.0), not on Luma.
+- Luma, Hyvä Theme: the JSON answered to the suggestion list is unchanged (`[{sku, name}]`, 10 at most); run on Hyvä and Luma (Mage-OS 4.1.0). Hyvä Checkout, Loki Checkout: not applicable. Elasticsuite: suggestions still query the product collection in SQL.
+- Luma, Hyvä Theme: the table's cells carry their column label (`data-th`), which Luma's responsive tables already display; Hyvä gets the same layout from the module's Tailwind source. A theme that overrides `MageOS_QuickOrder::form.phtml` keeps the old layout. Run on Hyvä and Luma at 390 px wide (Mage-OS 4.1.0).
 
 ## [1.3.0] - 2026-11-28
 

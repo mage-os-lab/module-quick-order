@@ -23,7 +23,7 @@ No menu link is added: link to `/quickorder` from a CMS block or your navigation
 
 ## Compatibility
 
-Mage-OS 4.0, PHP 8.3 to 8.5. CI runs the check-extension workflow on the currently supported Mage-OS versions (today Mage-OS 4.0.0 with PHP 8.5); developed on Mage-OS 4.0.0 with PHP 8.5, unit tests and static analysis also run on PHP 8.3 and 8.4. Mage-OS 3.6 and Magento Open Source 2.4.9 share the same Magento 2.4.9 base (`magento/framework` ^103.0.9): the module still installs on them, but is no longer tested there. GraphQL is not supported.
+Mage-OS 4, PHP 8.3 to 8.5. CI runs the check-extension workflow on the currently supported Mage-OS versions (today Mage-OS 4.2.0 with PHP 8.5); developed on Mage-OS 4.0.0 and, for this version, tested on Mage-OS 4.2.0 with PHP 8.5 (unit and integration tests, PHPStan, PHPCS); unit tests and static analysis also run on PHP 8.3 and 8.4. Mage-OS 3.6 and Magento Open Source 2.4.9 share the same Magento 2.4.9 base (`magento/framework` ^103.0.9): the module still installs on them, but is no longer tested there. GraphQL is not supported.
 
 | Target | Status | Verified |
 |---|---|---|

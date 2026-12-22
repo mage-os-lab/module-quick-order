@@ -8,7 +8,7 @@ declare(strict_types=1);
 $empty = ['sku' => '', 'qty' => 1, 'name' => '', 'image' => '', 'price' => '', 'total' => '', 'salable' => null,
     'error' => '', 'url' => null, 'matrix' => null];
 $rows = [...array_map(fn (array $row) => $row + $empty, (array) $block->getData('rows')), $empty, $empty, $empty];
-$previewed = count($rows) > 3;
+$previewed = (bool) $block->getData('previewed');
 $stock = fn (?bool $salable) => $salable === null ? '' : ($salable ? __('In stock') : __('Out of stock'));
 // label of a cell stacked on small screens; an empty cell gets none, and stays empty for the :empty selector
 $th = fn ($label, ?string $value = null) => $value === ''

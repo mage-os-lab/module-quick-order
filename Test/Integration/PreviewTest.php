@@ -14,6 +14,7 @@ use Magento\TestFramework\Fixture\Config;
 use Magento\TestFramework\Fixture\DataFixture;
 use Magento\TestFramework\Fixture\DbIsolation;
 use Magento\TestFramework\TestCase\AbstractController;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Tests the quick order preview table.
@@ -161,6 +162,34 @@ class PreviewTest extends AbstractController
 
         $this->assertMatchesRegularExpression('/value="quick-order-simple".*value="2"/s', $body);
         $this->assertStringNotContainsString('quick-order-removed', $body);
+    }
+
+    /**
+     * A form refused as a whole only offers Add to Cart when its table had already been previewed.
+     *
+     * @param array<string, string> $posted
+     * @param bool $offered
+     */
+    #[DataProvider('refusedForms')]
+    #[Config('mageos_quickorder/general/customer_groups', '0', 'store', 'default')]
+    public function testRefusedFormKeepsItsPreviewedState(array $posted, bool $offered): void
+    {
+        $body = $this->preview($posted + [
+            'lines' => implode("\n", array_map(fn (int $i) => 'quick-order-' . $i, range(1, 201))),
+            'rows' => [1 => ['sku' => 'quick-order-typed', 'qty' => '1']],
+        ]);
+
+        $this->assertStringContainsString('value="quick-order-typed"', $body);
+        $this->assertSame($offered, str_contains($body, 'name="previewed"'));
+        $this->assertSame($offered, str_contains($body, 'class="action primary btn btn-primary"'));
+    }
+
+    /**
+     * @return array<string, array{array<string, string>, bool}>
+     */
+    public static function refusedForms(): array
+    {
+        return ['never previewed' => [[], false], 'previewed before' => [['previewed' => '1'], true]];
     }
 
     /**

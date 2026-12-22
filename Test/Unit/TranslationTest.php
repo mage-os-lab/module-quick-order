@@ -24,6 +24,7 @@ class TranslationTest extends TestCase
         'Not enough items for sale',
         'Only %1 of %2 available',
         'This product is out of stock.',
+        'Product that you are trying to add is not available.',
     ];
 
     /**

@@ -57,7 +57,11 @@ class Add implements HttpPostActionInterface
         } catch (LocalizedException $e) {
             $this->messages->addErrorMessage($e->getMessage());
             // shows the form again rather than redirecting, which would empty it
-            return $this->formPage->create($this->lines->typed(), $this->lines->text());
+            return $this->formPage->create(
+                $this->lines->typed(),
+                $this->lines->text(),
+                $this->lines->previewed()
+            );
         }
 
         $added = 0;

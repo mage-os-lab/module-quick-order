@@ -14,6 +14,8 @@ use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\Controller\Result\RedirectFactory;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Message\ManagerInterface;
+use Magento\Quote\Model\Quote;
+use Magento\Quote\Model\Quote\Item;
 
 /**
  * Adds the posted SKU lines, uploaded CSV file and preview table rows to the cart.
@@ -78,7 +80,7 @@ class Add implements HttpPostActionInterface
                 if ($product->getTypeId() === Preview::BUNDLE) {
                     throw new LocalizedException(__('This product is ordered from its product page.'));
                 }
-                $this->cart->addProduct($product, ['qty' => $qty]);
+                $this->addToCart($product, $qty);
                 $added++;
             } catch (LocalizedException $e) {
                 $refused[$sku] = $qty;
@@ -102,5 +104,47 @@ class Add implements HttpPostActionInterface
             __('%1 line(s) could not be added. Fix them below, then add them to the cart again.', count($refused))
         );
         return $this->formPage->create($rows);
+    }
+
+    /**
+     * Add a product, or leave the cart as it was when it is refused.
+     *
+     * The cart adds the quantity to the item it already holds and, when the total is refused, removes that item
+     * altogether. Saving the other lines would then make the customer lose what was in the cart before.
+     *
+     * @param Product $product
+     * @param float $qty
+     * @throws LocalizedException when the cart refuses the product
+     */
+    private function addToCart(Product $product, float $qty): void
+    {
+        /** @var Quote $quote */
+        $quote = $this->cart->getQuote();
+        $giftMessageId = $quote->getData('gift_message_id');
+        $kept = [];
+        /** @var Item $item */
+        foreach ($quote->getItemsCollection() as $item) {
+            if (!$item->isDeleted()) {
+                $kept[] = [$item, (float) $item->getQty()];
+            }
+        }
+        try {
+            $this->cart->addProduct($product, ['qty' => $qty]);
+        } catch (LocalizedException $e) {
+            $items = $quote->getItemsCollection();
+            foreach ($kept as [$item, $itemQty]) {
+                if (!in_array($item, $items->getItems(), true)) {
+                    // added by a previous line and not saved yet: taken out of the collection, not marked as deleted
+                    $items->addItem($item);
+                }
+                if ($item->isDeleted() || (float) $item->getQty() !== $itemQty) {
+                    $item->isDeleted(false);
+                    $item->setQty($itemQty);
+                }
+            }
+            // removing the only item also drops the gift message of the cart
+            $quote->setData('gift_message_id', $giftMessageId);
+            throw $e;
+        }
     }
 }
